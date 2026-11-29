@@ -91,9 +91,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
   );
 
   const handleGoToWorkout = () => {
-    store.requestWithDisclaimer(() => {
-      store.setActiveTab('workout');
-    });
+    store.goToSportTypePicker();
   };
 
   const handleGoToAdventure = () => {
@@ -273,6 +271,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
         <WeekStrip
           checkinDayKeys={store.checkinDayKeys}
           joinDayKey={store.joinDayKey}
+          checkinLogs={store.checkinLogs}
           now={nowMs}
           showRookieNote={true}
         />
