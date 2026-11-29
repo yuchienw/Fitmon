@@ -10,10 +10,10 @@ export const VictoryModal: React.FC = () => {
 
   // Q3（經幕僚長轉達定案）：
   // 任何畫面不得出現 +0 幣/+0 EXP 零金額列；金額為 0 時隱藏；非重訓不得顯示總訓練容量/容量 kg
-  const isNonStrength = Boolean(data.sportType && data.sportType !== 'strength');
-  const showVolume = !isNonStrength && data.calcResult.totalRawVolume > 0;
-  const showExp = data.calcResult.totalExperience > 0;
-  const showCoins = data.bonusCoins > 0;
+  const sportType = data.sportType || store.workoutHistory[0]?.sportType || store.todaySportType;
+  const showVolume = sportType === 'strength' && (data.calcResult?.totalRawVolume || 0) > 0;
+  const showExp = (data.calcResult?.totalExperience || 0) > 0;
+  const showCoins = (data.bonusCoins || 0) > 0;
 
   const statItems: { label: string; value: React.ReactNode; color: string }[] = [];
   if (showVolume) {
@@ -49,7 +49,7 @@ export const VictoryModal: React.FC = () => {
         <div className="text-center space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-mono font-bold">
             <Sparkles className="w-3.5 h-3.5" />
-            STAGE CLEAR · 訓練達成
+            訓練達成
           </div>
           <h2 className="font-pixel text-2xl text-amber-400 tracking-wider pt-2 drop-shadow">
             VICTORY!
@@ -94,12 +94,6 @@ export const VictoryModal: React.FC = () => {
                 </div>
               ))}
             </div>
-
-            {data.calcResult.isCriticalHit && (
-              <div className="text-center text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/40 rounded py-1">
-                ⚡ 觸發預釀氮泵神經暴擊！經驗與收益翻倍！
-              </div>
-            )}
           </div>
         )}
 
@@ -110,10 +104,10 @@ export const VictoryModal: React.FC = () => {
               store.closeVictoryModal();
               store.setActiveTab('plaza');
             }}
-            className="retro-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg"
+            className="retro-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
           >
             <Swords className="w-4 h-4 stroke-[2.5px]" />
-            <span>⚔️ 帶著 100% 充能去痛扁 Boss！</span>
+            <span>去出擊</span>
           </button>
 
           <div className="grid grid-cols-2 gap-2">
