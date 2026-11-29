@@ -87,7 +87,7 @@ describe('devTools config and switch unit tests', () => {
     assert.equal(isDevToolsEnabled(), false);
   });
 
-  test('UnwellSheet does not promise unfulfilled reminder / nudge suppression', async () => {
+  test('UnwellSheet restores the reminder / nudge promise now that T1-D5/D6a writes real marks', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const unwellContent = fs.readFileSync(
@@ -95,16 +95,12 @@ describe('devTools config and switch unit tests', () => {
       'utf-8'
     );
     assert.ok(
-      !unwellContent.includes('今天不會跳提醒，隊友也不會催你。已經存的紀錄不受影響。'),
-      'UnwellSheet must remove the unfulfilled promise sentence'
+      unwellContent.includes('今天不會跳提醒，隊友也不會催你。已經存的紀錄不受影響。'),
+      'UnwellSheet must keep the now-true promise sentence'
     );
     assert.ok(
-      unwellContent.includes('// 「今天不會跳提醒，隊友也不會催你」暫時拿掉，T1-D5/D6a 做到後再放回'),
-      'UnwellSheet must contain the temporary removal comment'
-    );
-    assert.ok(
-      unwellContent.includes('已經存的紀錄不受影響。'),
-      'UnwellSheet must retain the note about existing records'
+      !unwellContent.includes('暫時拿掉'),
+      'UnwellSheet must not keep the temporary T7-A1 removal comment'
     );
   });
 
