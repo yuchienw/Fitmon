@@ -33,6 +33,8 @@ import {
 } from '../../config/catalogConfig';
 import { ExerciseThumbnail } from '../../game/ExerciseThumbnail';
 import { AvatarPortraitCanvas } from '../../game/AvatarPortraitCanvas';
+import { InWorkoutUnwellStopSheet } from '../sheets/InWorkoutUnwellSheets';
+import { formatUnwellStopSummary } from '../../game/unwellStop';
 import {
   evaluateImplausibleSession,
   type ImplausibleEvaluationResult,
@@ -94,6 +96,32 @@ export const WorkoutTab: React.FC = () => {
   const [showGoldFlash, setShowGoldFlash] = useState(false);
   const [isCardInputFocused, setIsCardInputFocused] = useState(false);
   const [floatingPlusOnes, setFloatingPlusOnes] = useState<{ id: number }[]>([]);
+  const [unwellStopOpen, setUnwellStopOpen] = useState(false);
+  const wasRestRunningRef = useRef<boolean>(false);
+
+  const handleOpenUnwellStop = () => {
+    if (store.isRestRunning) {
+      wasRestRunningRef.current = true;
+      useGameStore.setState({ isRestRunning: false });
+    } else {
+      wasRestRunningRef.current = false;
+    }
+    setUnwellStopOpen(true);
+  };
+
+  const handleResumeUnwellStop = () => {
+    setUnwellStopOpen(false);
+    if (wasRestRunningRef.current) {
+      wasRestRunningRef.current = false;
+      useGameStore.setState({ isRestRunning: true });
+    }
+  };
+
+  const handleConfirmUnwellStop = () => {
+    setUnwellStopOpen(false);
+    wasRestRunningRef.current = false;
+    store.endSessionUnwell({ kind: 'strength' });
+  };
   const wasSkippedRef = useRef<boolean>(false);
   const prevRestRunningRef = useRef<boolean>(store.isRestRunning);
   const initialRestSecRef = useRef<number>(store.currentRestConfigSec || 60);
@@ -614,6 +642,34 @@ export const WorkoutTab: React.FC = () => {
               className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition"
             >
               取消
+            </button>
+            <button
+              type="button"
+              data-testid="focus-unwell"
+              onClick={handleOpenUnwellStop}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition bg-transparent border-0 p-0"
+            >
+              <span
+                style={{
+                  borderColor: '#E9C9CF',
+                  backgroundColor: '#FFF8F8',
+                  color: '#8E3B4C',
+                  height: '28px',
+                }}
+                className="h-[28px] flex items-center gap-1 border-[1.5px] rounded-xl px-2 py-1 text-[12px] font-extrabold whitespace-nowrap pointer-events-none"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="#E8A3B0"
+                  stroke="#8E3B4C"
+                  strokeWidth="1.6"
+                >
+                  <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+                </svg>
+                <span>我不舒服</span>
+              </span>
             </button>
             <button
               type="button"
@@ -1182,6 +1238,22 @@ export const WorkoutTab: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* D6c In-Workout Unwell Stop Sheet */}
+        <InWorkoutUnwellStopSheet
+          isOpen={unwellStopOpen}
+          summary={formatUnwellStopSummary({
+            sportType: store.activeSessionSportType || 'strength',
+            routineName: store.activeTemplateName,
+            topExerciseZh: store.sessionSets[0]
+              ? (EXERCISE_LIBRARY.find((e) => e.id === store.sessionSets[0].exerciseId)?.nameZh || store.sessionSets[0].exerciseId)
+              : undefined,
+            setsCount: store.sessionSets.length,
+            durationSec: store.workoutElapsedSeconds,
+          })}
+          onConfirm={handleConfirmUnwellStop}
+          onResume={handleResumeUnwellStop}
+        />
 
         {/* MID-WORKOUT ADD OR SWAP EXERCISE MODAL (Item 1 Fixed: Distinct 替換 vs ＋新增 buttons!) */}
         {swapModalOpen && (
