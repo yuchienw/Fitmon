@@ -211,15 +211,20 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Main Scrollable Content Area (SPA Instant Switching) */}
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col relative">
-          {activeTab === 'home' && <HomeTab />}
-          {activeTab === 'workout' && <WorkoutTab />}
-          {activeTab === 'shop' && <ShopTab />}
-          {activeTab === 'plaza' && <PlazaTab />}
-          {activeTab === 'analytics' && <AnalyticsTab />}
+        {/* Main Scrollable Content Area (SPA Instant Switching) wrapped in mid-shell */}
+        <div
+          className="flex-1 min-h-0 relative overflow-hidden flex flex-col"
+          data-testid="app-main-stage"
+        >
+          <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+            {activeTab === 'home' && <HomeTab />}
+            {activeTab === 'workout' && <WorkoutTab />}
+            {activeTab === 'shop' && <ShopTab />}
+            {activeTab === 'plaza' && <PlazaTab />}
+            {activeTab === 'analytics' && <AnalyticsTab />}
+          </main>
           {notificationsOpen && <NotificationCenter resolvedTheme={resolvedTheme} />}
-        </main>
+        </div>
 
         {/* Bottom 5-Tab Navigation Bar */}
         {!showOnboarding && <BottomNav resolvedTheme={resolvedTheme} />}
