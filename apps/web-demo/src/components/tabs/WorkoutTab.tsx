@@ -1740,12 +1740,14 @@ export const WorkoutTab: React.FC = () => {
                     {ex.freeExerciseDbId && (
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <img
+                          crossOrigin="anonymous"
                           src={`https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${ex.freeExerciseDbId}/0.jpg`}
                           alt={`${ex.nameZh} 起始動作`}
                           className="w-full h-24 object-cover rounded-lg border border-slate-700 bg-slate-950"
                           loading="lazy"
                         />
                         <img
+                          crossOrigin="anonymous"
                           src={`https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${ex.freeExerciseDbId}/1.jpg`}
                           alt={`${ex.nameZh} 頂峰收縮`}
                           className="w-full h-24 object-cover rounded-lg border border-slate-700 bg-slate-950"

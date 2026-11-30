@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useGameStore, ActiveSportSessionDraft } from '../../stores/useGameStore';
 import { WorkoutSessionSportType } from '../../game/workoutRecord';
 import { getSportIcon, getSportName } from './SportTypePicker';
+import { t4Asset } from '../../game/sportAssets';
 
 interface SportSetupViewProps {
   sportType: WorkoutSessionSportType;
@@ -47,19 +48,19 @@ export const SportSetupView: React.FC<SportSetupViewProps> = ({
   const getCanvasBg = () => {
     switch (sportType) {
       case 'run':
-        return '/t4-d4/px-track.png';
+        return t4Asset('px-track.png');
       case 'cycle':
-        return '/t4-d4/px-road.png';
+        return t4Asset('px-road.png');
       case 'swim':
-        return '/t4-d4/px-pool.png';
+        return t4Asset('px-pool.png');
       case 'circuit_hiit':
-        return '/t4-d4/px-gym.png';
+        return t4Asset('px-gym.png');
       case 'ball':
-        return '/t4-d4/px-court.png';
+        return t4Asset('px-court.png');
       case 'yoga_stretch':
-        return '/t4-d4/px-yoga.png';
+        return t4Asset('px-yoga.png');
       default:
-        return '/t4-d4/px-field.png';
+        return t4Asset('px-field.png');
     }
   };
 
@@ -142,7 +143,7 @@ export const SportSetupView: React.FC<SportSetupViewProps> = ({
           className="absolute inset-0 w-full h-full object-cover image-pixelated"
         />
         <img
-          src="/t4-d4/hero-idle.png"
+          src={t4Asset('hero-idle.png')}
           alt=""
           className="absolute left-1/2 -translate-x-1/2 bottom-1.5 h-[150px] object-contain"
         />
