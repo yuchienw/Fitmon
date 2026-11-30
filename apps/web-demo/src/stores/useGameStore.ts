@@ -726,6 +726,7 @@ export interface GameState {
   onboardingWorkoutHintSeenAt: string | null;
   onboardingSortieHintSeenAt: string | null;
   onboardingResumeToSettings: boolean;
+  onboardingSortieHintArmed: boolean;
   personalMaxStage: number;
   squadMaxStage: number;
   personalMaxDamage: number;
@@ -898,6 +899,7 @@ export interface GameState {
   replayOnboarding: () => void;
   markWorkoutHintSeen: (now?: string | number | Date) => void;
   markSortieHintSeen: (now?: string | number | Date) => void;
+  setOnboardingSortieHintArmed: (armed: boolean) => void;
 
   // Biometrics & Demo Cheats
   updateBiometrics: (partial: Partial<GameState['biometrics']>) => void;
@@ -1037,7 +1039,13 @@ export const useGameStore = create<GameState>()(
       lowStaminaSheet: null,
 
       setCheckinSheetOpen: (open) => set({ checkinSheetOpen: open }),
-      setCheckinResult: (res) => set({ checkinResult: res }),
+      setCheckinResult: (res) => {
+        if (res === null && get().checkinResult !== null) {
+          set({ checkinResult: null, onboardingSortieHintArmed: true });
+        } else {
+          set({ checkinResult: res });
+        }
+      },
       setUnwellSheetOpen: (open) => set({ unwellSheetOpen: open }),
       setDisclaimerOpen: (open) =>
         set({
@@ -1169,6 +1177,7 @@ export const useGameStore = create<GameState>()(
       onboardingWorkoutHintSeenAt: null,
       onboardingSortieHintSeenAt: null,
       onboardingResumeToSettings: false,
+      onboardingSortieHintArmed: false,
       personalMaxStage: 1,
       squadMaxStage: 1,
       personalMaxDamage: 0,
@@ -4167,7 +4176,11 @@ export const useGameStore = create<GameState>()(
 
       markSortieHintSeen: (now) => {
         const patch = dismissSortieHintLogic(now);
-        set(patch);
+        set({ ...patch, onboardingSortieHintArmed: false });
+      },
+
+      setOnboardingSortieHintArmed: (armed) => {
+        set({ onboardingSortieHintArmed: armed });
       },
     }),
     {
@@ -4209,6 +4222,7 @@ export const useGameStore = create<GameState>()(
         if (state.onboardingWorkoutHintSeenAt === undefined) state.onboardingWorkoutHintSeenAt = null;
         if (state.onboardingSortieHintSeenAt === undefined) state.onboardingSortieHintSeenAt = null;
         state.onboardingResumeToSettings = false;
+        state.onboardingSortieHintArmed = false;
       },
       partialize: (state) => ({
         locale: state.locale,

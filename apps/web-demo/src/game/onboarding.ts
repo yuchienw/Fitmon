@@ -241,6 +241,7 @@ export const PRIVATE_ONBOARDING_FIELD_NAMES = [
   'onboardingCompletedAt',
   'onboardingWorkoutHintSeenAt',
   'onboardingSortieHintSeenAt',
+  'onboardingSortieHintArmed',
   'isRestDay',
   'isCaringForBody',
   'isRest',
@@ -258,6 +259,7 @@ export const PRIVATE_ONBOARDING_KEYWORDS = [
   'onboardingCompletedAt',
   'onboardingWorkoutHintSeenAt',
   'onboardingSortieHintSeenAt',
+  'onboardingSortieHintArmed',
   '照顧身體',
   '不舒服',
 ] as const;

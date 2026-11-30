@@ -658,4 +658,146 @@ describe('T6 Onboarding Pure Engine & Copy Constants (Milestone 1)', () => {
       assert.ok(appCode.includes('!showOnboarding && <BottomNav'));
     });
   });
+
+  describe('Milestone 3: T6-g, T6-h, T6-f, and Today Card Damage Sentence', () => {
+    test('TodayHeroCard integrates T6-g workout hint properly', () => {
+      const cardCode = fs.readFileSync(
+        new URL('../components/home/TodayHeroCard.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // Condition checking
+      assert.ok(cardCode.includes('shouldShowWorkoutHint'));
+      assert.ok(cardCode.includes('store.onboardingWorkoutHintSeenAt'));
+      assert.ok(cardCode.includes("cardState === 'idle'"));
+
+      // Constants used (no invented copy)
+      assert.ok(cardCode.includes('ONBOARDING_T6_G_TITLE'));
+      assert.ok(cardCode.includes('ONBOARDING_T6_G_BODY'));
+
+      // TestIDs
+      assert.ok(cardCode.includes('data-testid="onboarding-hint-workout"'));
+      assert.ok(cardCode.includes('data-testid="onboarding-hint-close"'));
+
+      // 44pt touch target for close button
+      assert.ok(cardCode.includes('min-w-[44px]'));
+      assert.ok(cardCode.includes('min-h-[44px]'));
+
+      // Spotlight ring on 去運動 button
+      assert.ok(cardCode.includes('0 0 0 6px #FFFDF8'));
+
+      // Dismiss actions: hint card click, close button click, workout button click
+      assert.ok(cardCode.includes('store.markWorkoutHintSeen()'));
+      assert.ok(cardCode.includes('handleWorkoutClick'));
+
+      // Skip entry not blocked
+      assert.ok(cardCode.includes('today-skip-entry'));
+    });
+
+    test('TodayHeroCard & CheckInResultModal integrate T6-h sortie hint properly', () => {
+      const cardCode = fs.readFileSync(
+        new URL('../components/home/TodayHeroCard.tsx', import.meta.url),
+        'utf8'
+      );
+      const modalCode = fs.readFileSync(
+        new URL('../components/sheets/CheckInResultModal.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // CheckInResultModal arms the hint on close / go to adventure
+      assert.ok(modalCode.includes('store.setOnboardingSortieHintArmed(true)'));
+
+      // TodayHeroCard checks ready state, armed, shouldShowSortieHint
+      assert.ok(cardCode.includes("cardState === 'ready'"));
+      assert.ok(cardCode.includes('store.onboardingSortieHintArmed'));
+      assert.ok(cardCode.includes('shouldShowSortieHint'));
+      assert.ok(cardCode.includes('store.onboardingSortieHintSeenAt'));
+
+      // Constants used
+      assert.ok(cardCode.includes('ONBOARDING_T6_H_TITLE'));
+      assert.ok(cardCode.includes('ONBOARDING_T6_H_BODY'));
+
+      // TestID
+      assert.ok(cardCode.includes('data-testid="onboarding-hint-sortie"'));
+
+      // Boss sofa potato svg
+      assert.ok(cardCode.includes('/assets/adventure/boss_sofa_potato.svg'));
+
+      // Spotlight ring on 去出擊
+      assert.ok(cardCode.includes('0 0 0 6px #FFFDF8'));
+
+      // Dismiss actions
+      assert.ok(cardCode.includes('store.markSortieHintSeen()'));
+      assert.ok(cardCode.includes('handleSortieClick'));
+    });
+
+    test('SettingsModal integrates T6-f replay onboarding entry', () => {
+      const settingsCode = fs.readFileSync(
+        new URL('../components/modals/SettingsModal.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // TestID
+      assert.ok(settingsCode.includes('data-testid="settings-replay-onboarding"'));
+
+      // Section title 其他
+      assert.ok(settingsCode.includes('其他'));
+
+      // Constants used
+      assert.ok(settingsCode.includes('ONBOARDING_T6_F_TITLE'));
+      assert.ok(settingsCode.includes('ONBOARDING_T6_F_SUBTITLE'));
+
+      // Touch target >= 44px
+      assert.ok(settingsCode.includes('min-h-[44px]'));
+
+      // Calls replayOnboarding and closes settings
+      assert.ok(settingsCode.includes('store.replayOnboarding()'));
+      assert.ok(settingsCode.includes('store.setSettingsOpen(false)'));
+
+      // Does not invent T5 entry in SettingsModal
+      assert.ok(!settingsCode.includes('重新做自我檢查'));
+    });
+
+    test('TodayHeroCard uses long damage sentence and does not show ATK/MATK', () => {
+      const cardCode = fs.readFileSync(
+        new URL('../components/home/TodayHeroCard.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // Long damage sentence
+      assert.ok(cardCode.includes('本週動越多天，傷害越高，動滿 3 天就到最高'));
+
+      // Rookie floor tag
+      assert.ok(cardCode.includes('新手週保底'));
+
+      // No equipment ATK/MATK
+      assert.ok(!cardCode.includes('物攻'));
+      assert.ok(!cardCode.includes('魔攻'));
+    });
+
+    test('onboardingSortieHintArmed is unpersisted and protected by privacy assert', () => {
+      const storeCode = fs.readFileSync(
+        new URL('../stores/useGameStore.ts', import.meta.url),
+        'utf8'
+      );
+
+      // Armed flag exists in store state and action
+      assert.ok(storeCode.includes('onboardingSortieHintArmed: boolean'));
+      assert.ok(storeCode.includes('setOnboardingSortieHintArmed:'));
+
+      // partialize does NOT persist onboardingSortieHintArmed
+      const partializeIndex = storeCode.indexOf('partialize: (state) => ({');
+      const partializeEnd = storeCode.indexOf('}),', partializeIndex);
+      const partializeBlock = storeCode.slice(partializeIndex, partializeEnd);
+      assert.ok(!partializeBlock.includes('onboardingSortieHintArmed'));
+
+      // markSortieHintSeen disarms the flag
+      assert.ok(storeCode.includes('onboardingSortieHintArmed: false'));
+
+      // Privacy check protects the field name
+      assert.throws(() => {
+        assertOnboardingFlagsPrivate({ onboardingSortieHintArmed: true });
+      });
+    });
+  });
 });

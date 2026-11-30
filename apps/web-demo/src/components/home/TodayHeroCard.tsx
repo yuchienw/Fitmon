@@ -19,6 +19,14 @@ import {
   getSkipTodayStatus,
 } from '../../game/skipToday';
 import {
+  ONBOARDING_T6_G_TITLE,
+  ONBOARDING_T6_G_BODY,
+  ONBOARDING_T6_H_TITLE,
+  ONBOARDING_T6_H_BODY,
+  shouldShowWorkoutHint,
+  shouldShowSortieHint,
+} from '../../game/onboarding';
+import {
   SkipChoiceSheet,
   RestConfirmSheet,
 } from '../sheets/SkipTodaySheets';
@@ -118,6 +126,39 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
 
   const handleGoToAdventure = () => {
     store.setActiveTab('plaza');
+  };
+
+  const showWorkoutHint =
+    cardState === 'idle' &&
+    shouldShowWorkoutHint({
+      onboardingWorkoutHintSeenAt: store.onboardingWorkoutHintSeenAt,
+      checkedIn,
+      isRestDay: skipStatus === 'rest',
+      isCaringDay: skipStatus === 'caring',
+    });
+
+  const showSortieHint =
+    cardState === 'ready' &&
+    store.onboardingSortieHintArmed &&
+    shouldShowSortieHint({
+      onboardingSortieHintSeenAt: store.onboardingSortieHintSeenAt,
+      checkedIn,
+      hasSortiedToday: bossDone,
+      rewardModalOpen: store.checkinResult !== null,
+    });
+
+  const handleWorkoutClick = () => {
+    if (showWorkoutHint) {
+      store.markWorkoutHintSeen();
+    }
+    handleGoToWorkout();
+  };
+
+  const handleSortieClick = () => {
+    if (showSortieHint) {
+      store.markSortieHintSeen();
+    }
+    handleGoToAdventure();
   };
 
   const handleScrollToRoom = () => {
@@ -299,7 +340,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
         <div className="flex items-center justify-between gap-1.5 flex-wrap">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[13.5px] font-black text-[#29221E]">
-              本週動了 {damageInfo.daysThisWeek} 天，傷害 ×{damageInfo.damageMultiplier.toFixed(1)}
+              本週動越多天，傷害越高，動滿 3 天就到最高
             </span>
             {damageInfo.isRookieFloor && (
               <span
@@ -424,13 +465,54 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
       {/* 5. Actions / CTAs per state */}
       {cardState === 'idle' && (
         <div className="space-y-2.5">
+          {showWorkoutHint && (
+            <div
+              data-testid="onboarding-hint-workout"
+              onClick={() => store.markWorkoutHintSeen()}
+              style={{
+                backgroundColor: '#FFFDF8',
+                borderColor: '#E5DCCB',
+                boxShadow: '0 8px 20px rgba(41,34,30,0.16)',
+              }}
+              className="relative z-30 rounded-2xl border-[1.5px] p-3 mb-1 overflow-hidden cursor-pointer active:scale-[0.99] transition"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="text-[22px] leading-none shrink-0 select-none">👟</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[15px] font-black leading-snug text-[#29221E]">
+                    {ONBOARDING_T6_G_TITLE}
+                  </div>
+                  <div className="text-[13px] font-semibold text-[#5C4A3E] leading-relaxed mt-0.5">
+                    {ONBOARDING_T6_G_BODY}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="onboarding-hint-close"
+                  aria-label="關閉提示"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    store.markWorkoutHintSeen();
+                  }}
+                  className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#8A7A6C] hover:text-[#5C4A3E] font-black text-base cursor-pointer shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+
           <button
             type="button"
             data-testid="today-cta-workout"
-            onClick={handleGoToWorkout}
+            onClick={handleWorkoutClick}
             style={{
               background: 'linear-gradient(#FB923C, #EA580C)',
-              boxShadow: '0 4px 0 #B8460A',
+              boxShadow: showWorkoutHint
+                ? '0 4px 0 #B8460A, 0 0 0 6px #FFFDF8, 0 0 0 9999px rgba(41, 34, 30, 0.42)'
+                : '0 4px 0 #B8460A',
+              position: showWorkoutHint ? 'relative' : undefined,
+              zIndex: showWorkoutHint ? 25 : undefined,
             }}
             className="w-full py-3 rounded-2xl text-white font-black text-base active:translate-y-0.5 transition cursor-pointer"
           >
@@ -448,6 +530,8 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
                 borderColor: '#C4B39A',
                 color: '#4A3B32',
                 boxShadow: '0 2px 0 #E0D4C0',
+                position: 'relative',
+                zIndex: showWorkoutHint ? 21 : undefined,
               }}
               className="w-full min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[14px] border-[1.5px] text-[14px] font-extrabold active:translate-y-0.5 transition cursor-pointer leading-tight text-center"
             >
@@ -599,14 +683,59 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
 
       {cardState === 'ready' && (
         <div className="space-y-2">
+          {showSortieHint && (
+            <div
+              data-testid="onboarding-hint-sortie"
+              onClick={() => store.markSortieHintSeen()}
+              style={{
+                backgroundColor: '#FFFDF8',
+                borderColor: '#E5DCCB',
+                boxShadow: '0 8px 20px rgba(41,34,30,0.16)',
+              }}
+              className="relative z-30 rounded-2xl border-[1.5px] p-3 mb-1 overflow-hidden cursor-pointer active:scale-[0.99] transition"
+            >
+              <div className="flex items-start gap-2.5">
+                <img
+                  src="/assets/adventure/boss_sofa_potato.svg"
+                  alt="Boss"
+                  className="w-7 h-7 shrink-0 select-none object-contain"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[15px] font-black leading-snug text-[#29221E]">
+                    {ONBOARDING_T6_H_TITLE}
+                  </div>
+                  <div className="text-[13px] font-semibold text-[#5C4A3E] leading-relaxed mt-0.5">
+                    {ONBOARDING_T6_H_BODY}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="onboarding-hint-close"
+                  aria-label="關閉提示"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    store.markSortieHintSeen();
+                  }}
+                  className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#8A7A6C] hover:text-[#5C4A3E] font-black text-base cursor-pointer shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+
           <button
             type="button"
             data-testid="today-cta-sortie"
-            onClick={handleGoToAdventure}
+            onClick={handleSortieClick}
             style={{
               background: 'linear-gradient(#34D399, #10B981)',
-              boxShadow: '0 4px 0 #0B8A60',
+              boxShadow: showSortieHint
+                ? '0 4px 0 #0B8A60, 0 0 0 6px #FFFDF8, 0 0 0 9999px rgba(41, 34, 30, 0.42)'
+                : '0 4px 0 #0B8A60',
               color: '#0F2A1E',
+              position: showSortieHint ? 'relative' : undefined,
+              zIndex: showSortieHint ? 25 : undefined,
             }}
             className="w-full py-3 rounded-2xl font-black text-base active:translate-y-0.5 transition cursor-pointer"
           >

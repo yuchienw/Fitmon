@@ -16,11 +16,13 @@ export const CheckInResultModal: React.FC = () => {
   const currentWeekKey = getWeekKey(getLocalDayKey());
 
   const handleGoToAdventure = () => {
+    store.setOnboardingSortieHintArmed(true);
     store.setCheckinResult(null);
     store.setActiveTab('plaza');
   };
 
   const handleClose = () => {
+    store.setOnboardingSortieHintArmed(true);
     store.setCheckinResult(null);
   };
 
