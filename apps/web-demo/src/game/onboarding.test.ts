@@ -565,4 +565,97 @@ describe('T6 Onboarding Pure Engine & Copy Constants (Milestone 1)', () => {
       assert.ok(storeCode.includes('state.onboardingResumeToSettings = false;'));
     });
   });
+
+  describe('9. Milestone 2 UI Integration & Source Verification (T6-a~d)', () => {
+    test('OnboardingModal.tsx source satisfies all design & token constraints', () => {
+      const modalCode = fs.readFileSync(
+        new URL('../components/modals/OnboardingModal.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // Uses createPortal to document.body
+      assert.ok(modalCode.includes('createPortal('));
+      assert.ok(modalCode.includes('document.body'));
+
+      // All constants imported from onboarding.ts
+      assert.ok(modalCode.includes('ONBOARDING_T6_A_TITLE'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_A_BODY'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_B_TITLE'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_B_BODY'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_B_NOTE'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_C_TITLE'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_C_BODY'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_D_TITLE'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_D_BODY'));
+      assert.ok(modalCode.includes('ONBOARDING_T6_D_NOTE'));
+      assert.ok(modalCode.includes('ONBOARDING_BTN_SKIP'));
+      assert.ok(modalCode.includes('ONBOARDING_BTN_NEXT'));
+      assert.ok(modalCode.includes('ONBOARDING_BTN_START'));
+
+      // Uses real store values
+      assert.ok(modalCode.includes('store.level'));
+      assert.ok(modalCode.includes('store.coins'));
+
+      // TestIDs
+      assert.ok(modalCode.includes('data-testid="onboarding-flow"'));
+      assert.ok(modalCode.includes('data-testid="onboarding-skip"'));
+      assert.ok(modalCode.includes('data-testid="onboarding-back"'));
+      assert.ok(modalCode.includes('data-testid="onboarding-next"'));
+      assert.ok(modalCode.includes('data-testid="onboarding-start"'));
+      assert.ok(modalCode.includes('data-testid="onboarding-step"'));
+
+      // StepDots color tokens
+      assert.ok(modalCode.includes('#86D3AF')); // seen
+      assert.ok(modalCode.includes('#E5DCCB')); // upcoming
+      assert.ok(modalCode.includes('#FB923C')); // current orange
+      assert.ok(modalCode.includes('#EA580C'));
+
+      // LoopStrip items and highlight tokens
+      assert.ok(modalCode.includes('運動'));
+      assert.ok(modalCode.includes('先記下'));
+      assert.ok(modalCode.includes('打卡'));
+      assert.ok(modalCode.includes('自動'));
+      assert.ok(modalCode.includes('出擊'));
+      assert.ok(modalCode.includes('打 Boss'));
+      assert.ok(modalCode.includes('#10B981')); // mint highlight
+      assert.ok(modalCode.includes('#F0FAF5'));
+
+      // Image assets
+      assert.ok(modalCode.includes('/t6/hero-idle.png'));
+      assert.ok(modalCode.includes('/t6/hero-cheer.png'));
+      assert.ok(modalCode.includes('/t6/hero-charged.png'));
+      assert.ok(modalCode.includes('/assets/adventure/boss_sofa_potato.svg'));
+      assert.ok(modalCode.includes('/t4-d4/icon-walk.png'));
+
+      // T6-c Rewards text
+      assert.ok(modalCode.includes('+100'));
+      assert.ok(modalCode.includes('經驗值・一天一次'));
+      assert.ok(modalCode.includes('+70'));
+      assert.ok(modalCode.includes('遊戲幣・一天一次'));
+
+      // Resume to settings handling
+      assert.ok(modalCode.includes('store.onboardingResumeToSettings'));
+      assert.ok(modalCode.includes('store.setSettingsOpen(true)'));
+    });
+
+    test('App.tsx integrates hydration check, disclaimer auto-open, and OnboardingModal', () => {
+      const appCode = fs.readFileSync(
+        new URL('../App.tsx', import.meta.url),
+        'utf8'
+      );
+
+      // Hydration & disclaimer auto-open
+      assert.ok(appCode.includes('disclaimerAcceptedAt === null'));
+      assert.ok(appCode.includes('setDisclaimerOpen(true)'));
+
+      // Should show onboarding check
+      assert.ok(appCode.includes('shouldShowOnboardingFlow'));
+
+      // Onboarding modal render
+      assert.ok(appCode.includes('<OnboardingModal />') || appCode.includes('<OnboardingModal'));
+
+      // BottomNav hidden or covered during onboarding
+      assert.ok(appCode.includes('!showOnboarding && <BottomNav'));
+    });
+  });
 });

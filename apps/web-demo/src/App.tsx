@@ -21,6 +21,8 @@ import { DisclaimerSheet } from './components/sheets/DisclaimerSheet';
 import { CheckInResultModal } from './components/sheets/CheckInResultModal';
 import { LowStaminaSheet } from './components/sheets/LowStaminaSheet';
 import { InvitePanel } from './components/social/InvitePanel';
+import { OnboardingModal } from './components/modals/OnboardingModal';
+import { shouldShowOnboardingFlow } from './game/onboarding';
 
 export const App: React.FC = () => {
   const {
@@ -32,7 +34,45 @@ export const App: React.FC = () => {
     toastMessage,
     notificationsOpen,
     invitePanelOpen,
+    disclaimerAcceptedAt,
+    disclaimerOpen,
+    setDisclaimerOpen,
+    onboardingCompletedAt,
   } = useGameStore();
+
+  const [hasHydrated, setHasHydrated] = useState<boolean>(() => {
+    if (!useGameStore.persist) return true;
+    return useGameStore.persist.hasHydrated?.() ?? false;
+  });
+
+  useEffect(() => {
+    if (!useGameStore.persist) {
+      setHasHydrated(true);
+      return;
+    }
+    if (useGameStore.persist.hasHydrated?.()) {
+      setHasHydrated(true);
+      return;
+    }
+    const unsubFinish = useGameStore.persist.onFinishHydration?.(() => {
+      setHasHydrated(true);
+    });
+    return () => {
+      unsubFinish?.();
+    };
+  }, []);
+
+  // 首次啟動若 disclaimerAcceptedAt 為 null，請在 persist 完成 hydration 後自動打開現有免責
+  useEffect(() => {
+    if (hasHydrated && disclaimerAcceptedAt === null && !disclaimerOpen) {
+      setDisclaimerOpen(true);
+    }
+  }, [hasHydrated, disclaimerAcceptedAt, disclaimerOpen, setDisclaimerOpen]);
+
+  const showOnboarding = shouldShowOnboardingFlow({
+    disclaimerAcceptedAt,
+    onboardingCompletedAt,
+  });
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [toastTop, setToastTop] = useState<string>('calc(var(--safe-top, 0px) + 3.5rem)');
@@ -181,7 +221,7 @@ export const App: React.FC = () => {
         </main>
 
         {/* Bottom 5-Tab Navigation Bar */}
-        <BottomNav resolvedTheme={resolvedTheme} />
+        {!showOnboarding && <BottomNav resolvedTheme={resolvedTheme} />}
 
         {/* Global Overlays & Modals */}
         <VictoryModal />
@@ -198,6 +238,9 @@ export const App: React.FC = () => {
         <DisclaimerSheet />
         <CheckInResultModal />
         <LowStaminaSheet />
+
+        {/* T6 First-Run Onboarding Flow (T6-a~d) */}
+        <OnboardingModal />
 
         {/* Squad Invite Panel (T3-D8) */}
         {invitePanelOpen && <InvitePanel />}
