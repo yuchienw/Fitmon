@@ -205,6 +205,12 @@ import { evaluateCheckinValidity } from '../game/checkinValidity';
 import { applyCheckinGrant } from '../game/checkinGrant';
 import { markSkipToday } from '../game/skipToday';
 import {
+  type UnwellStopOutcome,
+  getUnwellStopOutcome,
+  shouldSaveUnwellRecord,
+  formatUnwellStopSummary,
+} from '../game/unwellStop';
+import {
   applySquadMembershipAction,
   previewLeaveSquad,
   YOU_LEFT_SQUAD_MESSAGE,
@@ -626,6 +632,12 @@ export interface GameState {
   setCheckinSheetOpen: (open: boolean) => void;
   checkinResult: CheckinResultData | null;
   setCheckinResult: (res: CheckinResultData | null) => void;
+  unwellStopResult: null | {
+    outcome: UnwellStopOutcome;
+    summary: string;
+    granted?: { coins: number; xp: number };
+  };
+  clearUnwellStopResult: () => void;
   unwellSheetOpen: boolean;
   setUnwellSheetOpen: (open: boolean) => void;
   disclaimerOpen: boolean;
@@ -819,6 +831,9 @@ export interface GameState {
   setActiveSportSession: (session: ActiveSportSessionDraft | null) => void;
   saveSportSession: (input: SaveSportSessionInput) => void;
   goToSportTypePicker: () => void;
+  endSessionUnwell: (
+    input: { kind: 'strength' } | ({ kind: 'sport' } & SaveSportSessionInput)
+  ) => UnwellStopOutcome;
 
   // Social & Adventure Actions (V2.9)
   toggleFriend: (profileId: string) => void;
@@ -1032,6 +1047,8 @@ export const useGameStore = create<GameState>()(
 
       checkinSheetOpen: false,
       checkinResult: null,
+      unwellStopResult: null,
+      clearUnwellStopResult: () => set({ unwellStopResult: null }),
       unwellSheetOpen: false,
       disclaimerOpen: false,
       pendingDisclaimerAction: null,
@@ -2899,6 +2916,401 @@ export const useGameStore = create<GameState>()(
         }
       },
       goToSportTypePicker: () => set({ activeTab: 'workout', workoutSubView: 'picker' }),
+
+      endSessionUnwell: (
+        input: { kind: 'strength' } | ({ kind: 'sport' } & SaveSportSessionInput)
+      ): UnwellStopOutcome => {
+        const sessionNow = Date.now();
+        const todayKey = getLocalDayKey(sessionNow);
+        const currentState = get();
+
+        // Always also mark today in caringDayKeys (reuse markSkipToday(..., 'caring', todayKey, { checkedIn }) / same rules as confirmUnwellToday). This is required even for empty.
+        const caringPatch = markSkipToday(
+          currentState,
+          'caring',
+          todayKey,
+          { checkedIn: currentState.isCheckedInToday() }
+        );
+        const effectiveCaringDayKeys =
+          caringPatch && 'caringDayKeys' in caringPatch && Array.isArray(caringPatch.caringDayKeys)
+            ? caringPatch.caringDayKeys
+            : currentState.caringDayKeys;
+
+        const cleanupState = {
+          isWorkoutFocusActive: false,
+          activeSessionSportType: null,
+          workoutElapsedSeconds: 0,
+          currentSetStartedAt: null,
+          restStartedAt: null,
+          isRestRunning: false,
+          restSecondsLeft: 0,
+          sessionSets: [],
+          activeTemplateName: null,
+          templateQueue: [],
+          selectedQueueItemId: null,
+          workoutSubView: 'picker' as const,
+          activeSportSession: null,
+        };
+
+        let sessionRecord: WorkoutSessionRecord | null = null;
+        let summary = '';
+        let detectedSport: AdventureSportSkillType = currentState.todaySportType;
+
+        if (input.kind === 'strength') {
+          const setsCount = currentState.sessionSets.length;
+          const timingResult = evaluateStrengthSessionTiming(currentState.sessionSets, {
+            sportType: currentState.activeSessionSportType || 'strength',
+            activeSessionSportType: currentState.activeSessionSportType || 'strength',
+            loggingMode: 'live_focus',
+          });
+
+          const computedTotalDurationSec =
+            !timingResult.timingIncomplete && typeof timingResult.totalDurationSec === 'number'
+              ? timingResult.totalDurationSec
+              : Math.max(0, currentState.workoutElapsedSeconds);
+
+          const hasRecord = shouldSaveUnwellRecord({
+            sportType: 'strength',
+            setsCount,
+            durationSec: setsCount > 0 ? computedTotalDurationSec : 0,
+          });
+
+          if (hasRecord) {
+            const calcResult = calculateWorkoutSessionSettlement(currentState.sessionSets, {
+              hasWheyProtein: false,
+              hasPreWorkout: false,
+            });
+
+            const groupedMap = new Map<
+              string,
+              {
+                exerciseId: string;
+                exerciseNameZh: string;
+                unitLabel: string;
+                sets: {
+                  weightKg: number;
+                  reps: number;
+                  restSec: number;
+                  isPR: boolean;
+                  startedAt?: number;
+                  completedAt?: number;
+                  durationSec?: number;
+                  distanceM?: number;
+                  plannedRestSec?: number;
+                  restTimerElapsedSec?: number;
+                  startedEarly?: boolean;
+                  timingIncomplete?: boolean;
+                }[];
+              }
+            >();
+
+            currentState.sessionSets.forEach((s) => {
+              const groupKey = s.queueItemId || s.exerciseId;
+              const setPayload = {
+                weightKg: s.weightKg,
+                reps: s.reps,
+                restSec: s.restSec,
+                isPR: s.isPR,
+                startedAt: s.startedAt,
+                completedAt: s.completedAt,
+                durationSec: s.durationSec,
+                distanceM: s.distanceM,
+                plannedRestSec: s.plannedRestSec,
+                restTimerElapsedSec: s.restTimerElapsedSec,
+                startedEarly: s.startedEarly,
+                timingIncomplete: s.timingIncomplete,
+              };
+              const existing = groupedMap.get(groupKey);
+              if (existing) {
+                existing.sets.push(setPayload);
+              } else {
+                groupedMap.set(groupKey, {
+                  exerciseId: s.exerciseId,
+                  exerciseNameZh: s.exerciseNameZh,
+                  unitLabel: s.unitLabel,
+                  sets: [setPayload],
+                });
+              }
+            });
+
+            const routineTitle = currentState.activeTemplateName || '自由訓練課表';
+            const topEx = currentState.sessionSets[0]?.exerciseNameZh || '綜合訓練';
+
+            const sessionSportType: WorkoutSessionSportType =
+              currentState.activeSessionSportType ||
+              mapLegacyExerciseToSportType(
+                currentState.sessionSets[0]?.exerciseId,
+                currentState.sessionSets[0]?.unitLabel
+              );
+
+            detectedSport = toAdventureSportSkillType(
+              sessionSportType,
+              currentState.todaySportType
+            );
+
+            const durationMin = Math.max(1, Math.round(computedTotalDurationSec / 60));
+            const totalDistanceM = currentState.sessionSets.reduce((acc, s) => acc + (s.distanceM || 0), 0);
+            const totalDurationSecFromSets = currentState.sessionSets.reduce(
+              (acc, s) => acc + (s.durationSec || 0),
+              0
+            );
+
+            sessionRecord = {
+              id: `hist_${sessionNow}`,
+              dateLabel: '今日 剛剛',
+              daysAgo: 0,
+              timestamp: sessionNow,
+              routineName: routineTitle,
+              durationMinutes: durationMin,
+              totalVolume: calcResult.totalRawVolume,
+              totalSets: currentState.sessionSets.length,
+              coinsEarned: 0,
+              expEarned: 0,
+              topExerciseZh: topEx,
+              exerciseLogs: Array.from(groupedMap.values()),
+              sportType: sessionSportType,
+              source: 'in_app',
+              loggingMode: 'live_focus',
+              endedUnwell: true,
+              pauseSegments: timingResult.pauseSegments,
+              totalDurationSec: computedTotalDurationSec,
+              restSec: timingResult.restSec ?? 0,
+              restShare: timingResult.restShare,
+              timingIncomplete: timingResult.timingIncomplete,
+              ...(totalDistanceM > 0 ? { distanceM: totalDistanceM } : {}),
+              ...(totalDurationSecFromSets > 0 ? { durationSec: totalDurationSecFromSets } : {}),
+            };
+
+            summary = formatUnwellStopSummary({
+              sportType: sessionSportType,
+              routineName: routineTitle,
+              topExerciseZh: topEx,
+              setsCount: currentState.sessionSets.length,
+              durationMinutes: durationMin,
+              durationSec: computedTotalDurationSec,
+            });
+          }
+        } else {
+          // input.kind === 'sport'
+          const realDurationSec =
+            typeof input.durationSec === 'number' && input.durationSec > 0
+              ? input.durationSec
+              : (typeof input.durationMinutes === 'number' && input.durationMinutes > 0
+                  ? input.durationMinutes * 60
+                  : 0);
+          const distanceM = typeof input.distanceM === 'number' && input.distanceM > 0 ? input.distanceM : 0;
+
+          const hasRecord = shouldSaveUnwellRecord({
+            sportType: input.sportType,
+            setsCount: 0,
+            durationSec: realDurationSec,
+            distanceM,
+          });
+
+          if (hasRecord) {
+            let dateLabel = '今日運動';
+            try {
+              dateLabel = new Intl.DateTimeFormat('zh-TW', {
+                month: 'numeric',
+                day: 'numeric',
+                weekday: 'short',
+              }).format(new Date(sessionNow));
+            } catch (_) {}
+
+            let routineName = '運動';
+            switch (input.sportType) {
+              case 'strength':
+                routineName = '重訓';
+                break;
+              case 'run':
+                routineName = '跑步';
+                break;
+              case 'walk':
+                routineName = '快走';
+                break;
+              case 'swim':
+                routineName = '游泳';
+                break;
+              case 'cycle':
+                routineName = '單車';
+                break;
+              case 'yoga_stretch':
+                routineName = '瑜珈／伸展';
+                break;
+              case 'ball':
+                routineName = input.ballKind ? `${input.ballKind}` : '球類';
+                break;
+              case 'circuit_hiit':
+                routineName = '循環訓練／HIIT';
+                break;
+              case 'custom':
+                routineName = input.customName?.trim() || '自訂';
+                break;
+            }
+
+            const durationMin =
+              realDurationSec > 0
+                ? Math.max(1, Math.round(realDurationSec / 60))
+                : (input.durationMinutes || 0);
+
+            sessionRecord = {
+              id: `sport_${sessionNow}_${Math.random().toString(36).slice(2, 7)}`,
+              dateLabel,
+              timestamp: input.startedAt || sessionNow,
+              routineName,
+              durationMinutes: durationMin,
+              durationSec: realDurationSec,
+              totalDurationSec: realDurationSec,
+              ...(distanceM > 0 ? { distanceM } : {}),
+              totalVolume: 0,
+              totalSets: 0,
+              coinsEarned: 0,
+              expEarned: 0,
+              topExerciseZh: routineName,
+              exerciseLogs: [],
+              sportType: input.sportType,
+              source: input.source || 'in_app',
+              loggingMode: input.loggingMode || 'live_focus',
+              endedUnwell: true,
+              pauseSegments: input.pauseSegments || [],
+            };
+
+            detectedSport = toAdventureSportSkillType(
+              input.sportType,
+              currentState.todaySportType
+            );
+
+            summary = formatUnwellStopSummary({
+              sportType: input.sportType,
+              routineName,
+              durationMinutes: durationMin,
+              durationSec: realDurationSec,
+              distanceM,
+            });
+          }
+        }
+
+        // Check if no record was saved (empty)
+        if (!sessionRecord) {
+          set({
+            ...cleanupState,
+            ...(caringPatch || {}),
+            checkinResult: null,
+            victoryModalData: null,
+            unwellStopResult: { outcome: 'empty', summary: '' },
+          });
+          return 'empty';
+        }
+
+        // Non-empty record: evaluate validity
+        const daySessions = [sessionRecord, ...currentState.workoutHistory];
+        const validity = evaluateCheckinValidity({
+          sessions: daySessions,
+          dayKey: todayKey,
+          now: sessionNow,
+          restDayKeys: currentState.restDayKeys,
+          caringDayKeys: effectiveCaringDayKeys,
+          unwellHalfUsedByWeek: currentState.unwellHalfUsedByWeek,
+          checkinDayKeys: currentState.checkinDayKeys,
+          joinDayKey: currentState.joinDayKey,
+        });
+
+        const alreadyCheckedIn =
+          (currentState.checkinDayKeys || []).includes(todayKey) ||
+          currentState.lastCheckinDate === todayKey;
+
+        const outcome = getUnwellStopOutcome({
+          hasSavedRecord: true,
+          alreadyCheckedIn,
+          validity: {
+            met: validity.met,
+            halfRuleApplied: validity.halfRuleApplied,
+          },
+        });
+
+        const patchToApply: Record<string, any> = {
+          ...cleanupState,
+          ...(caringPatch || {}),
+          workoutHistory: [sessionRecord, ...currentState.workoutHistory],
+          todaySportType: detectedSport,
+          checkinResult: null,
+          victoryModalData: null,
+        };
+
+        if ((outcome === 'half_counted' || outcome === 'full_checkin') && !alreadyCheckedIn) {
+          let annotationType: '重訓' | '散步' | '瑜珈' | '球類' | '自訂' | undefined = undefined;
+          if (sessionRecord.sportType === 'strength') annotationType = '重訓';
+          else if (sessionRecord.sportType === 'walk') annotationType = '散步';
+          else if (sessionRecord.sportType === 'yoga_stretch') annotationType = '瑜珈';
+          else if (sessionRecord.sportType === 'ball') annotationType = '球類';
+          else if (sessionRecord.sportType === 'custom') annotationType = '自訂';
+
+          const grantRes = applyCheckinGrant({
+            dayKey: todayKey,
+            nowMs: sessionNow,
+            validity,
+            state: {
+              lastCheckinDate: currentState.lastCheckinDate,
+              checkinDayKeys: currentState.checkinDayKeys,
+              checkinLogs: currentState.checkinLogs,
+              level: currentState.level,
+              exp: currentState.exp,
+              joinDayKey: currentState.joinDayKey,
+              coins: currentState.coins,
+              coinsEarnedToday: currentState.coinsEarnedToday,
+              coinsEarnedDayKey: currentState.coinsEarnedDayKey,
+              doubleCoinUntil: currentState.doubleCoinUntil,
+              unlockCheckinDays: currentState.unlockCheckinDays,
+              unwellHalfUsedByWeek: currentState.unwellHalfUsedByWeek,
+              unlockedPoseIds: currentState.unlockedPoseIds,
+              unlockedOutfitIds: currentState.unlockedOutfitIds,
+            },
+            annotation: {
+              type: annotationType,
+              minutes: sessionRecord.durationMinutes,
+              intensity: '中等',
+            },
+          });
+
+          if (grantRes.ok && grantRes.granted && grantRes.result && grantRes.patch) {
+            sessionRecord.expEarned = grantRes.result.xpGained;
+            Object.assign(patchToApply, grantRes.patch);
+            if (outcome === 'full_checkin') {
+              patchToApply.checkinResult = {
+                xpGained: grantRes.result.xpGained,
+                coinsGranted: grantRes.result.coinsGranted,
+                capReached: grantRes.result.capReached,
+                levelBefore: grantRes.result.levelBefore,
+                levelAfter: grantRes.result.levelAfter,
+                expBefore: grantRes.result.expBefore,
+                expAfter: grantRes.result.expAfter,
+                xpToNextBefore: grantRes.result.xpToNextBefore,
+                xpToNextAfter: grantRes.result.xpToNextAfter,
+                leveledUp: grantRes.result.leveledUp,
+                daysThisWeek: grantRes.result.daysThisWeek,
+                damageMultiplier: grantRes.result.damageMultiplier,
+                isRookieFloor: grantRes.result.isRookieFloor,
+              };
+            }
+            patchToApply.unwellStopResult = {
+              outcome,
+              summary,
+              granted: {
+                coins: grantRes.result.coinsGranted,
+                xp: grantRes.result.xpGained,
+              },
+            };
+          } else {
+            patchToApply.unwellStopResult = { outcome, summary };
+          }
+        } else {
+          // saved_below: coins, exp, checkinDayKeys, unwellHalfUsedByWeek, lastCheckinDate must be unchanged
+          patchToApply.unwellStopResult = { outcome, summary };
+        }
+
+        set(patchToApply);
+        return outcome;
+      },
 
       // ================= SOCIAL ACTIONS WITH ANTI-ABUSE CAPS (V2-12, V2-16) =================
       toggleFriend: (profileId) => {
