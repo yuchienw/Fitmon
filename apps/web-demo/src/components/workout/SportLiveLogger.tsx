@@ -367,25 +367,29 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
           type="button"
           data-testid="sport-live-unwell"
           onClick={handleUnwell}
-          style={{
-            borderColor: '#E9C9CF',
-            backgroundColor: '#FFF8F8',
-            color: '#8E3B4C',
-            height: '28px',
-          }}
-          className="h-[28px] flex items-center gap-1 border-[1.5px] rounded-xl px-2 py-1 text-[12px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition bg-transparent border-0 p-0"
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="#E8A3B0"
-            stroke="#8E3B4C"
-            strokeWidth="1.6"
+          <span
+            style={{
+              borderColor: '#E9C9CF',
+              backgroundColor: '#FFF8F8',
+              color: '#8E3B4C',
+              height: '28px',
+            }}
+            className="h-[28px] flex items-center gap-1 border-[1.5px] rounded-xl px-2 py-1 text-[12px] font-extrabold whitespace-nowrap pointer-events-none"
           >
-            <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
-          </svg>
-          <span>我不舒服</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="#E8A3B0"
+              stroke="#8E3B4C"
+              strokeWidth="1.6"
+            >
+              <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+            </svg>
+            <span>我不舒服</span>
+          </span>
         </button>
       </div>
 
