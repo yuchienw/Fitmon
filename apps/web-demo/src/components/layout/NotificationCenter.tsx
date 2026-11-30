@@ -488,16 +488,24 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         )}
 
         {view.actionType === 'nudge' && (
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex items-center gap-2 pt-1 w-full">
             <button
               data-testid="notif-action-view-boss"
               onClick={() => {
                 store.setNotificationsOpen(false);
                 store.setActiveTab('home');
               }}
-              className="min-h-[44px] px-3 rounded-lg border border-[#FB923C] text-[#C2410C] dark:text-[#FB923C] bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 text-xs font-black active:scale-95 transition flex items-center justify-center"
+              className="flex-1 min-h-[44px] px-3 rounded-lg border border-[#FB923C] text-[#C2410C] dark:text-[#FB923C] bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 text-xs font-black active:scale-95 transition flex items-center justify-center"
             >
               看看 Boss
+            </button>
+            <button
+              data-testid="notif-action-nudge-dismiss"
+              disabled={isActing}
+              onClick={() => handleAction(item.id, 'skip')}
+              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#FFFCF7] dark:bg-[#2A2420] border border-[#E5DCCB] dark:border-[#4A4038] text-[#5C4A3E] dark:text-[#D1C5B8] hover:bg-[#F5EFE6] text-xs font-bold active:scale-95 transition flex items-center justify-center"
+            >
+              先不用
             </button>
           </div>
         )}

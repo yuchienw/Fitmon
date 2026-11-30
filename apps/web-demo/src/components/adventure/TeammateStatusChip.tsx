@@ -65,7 +65,7 @@ export const TeammateStatusChip: React.FC<TeammateStatusChipProps> = ({
         ) : (
           <>
             <span className="font-mono text-[12px] font-black text-amber-950">Zzz</span>
-            <span className="font-black text-amber-950">今日未運動</span>
+            <span className="font-black text-amber-950">{teammatePublicLabel ?? '還沒動'}</span>
           </>
         )}
       </div>

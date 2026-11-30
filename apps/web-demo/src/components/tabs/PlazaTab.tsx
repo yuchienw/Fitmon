@@ -1125,7 +1125,7 @@ export const PlazaTab: React.FC = () => {
                           onClick={(e) => handleNudge(member.id, e)}
                           className="px-2.5 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-black shadow"
                         >
-                          🔨 敲他
+                          約一起打 Boss
                         </button>
                       )}
                     </div>
@@ -1212,7 +1212,7 @@ export const PlazaTab: React.FC = () => {
 
                 {
                   name: '街頭健體 · Leo',
-                  title: '🤥 作弊被抓包懲處中',
+                  title: '連續打卡 3 天',
                   score: 'Stage 1',
                   isMe: false,
                 },
@@ -1489,7 +1489,7 @@ export const PlazaTab: React.FC = () => {
                 🚨 戰隊緊急討伐召集令
               </span>
               <h3 className="text-base font-black text-white mt-1.5">
-                #拯救全隊就差你一個！
+                #一起打Boss
               </h3>
             </div>
 

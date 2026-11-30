@@ -3640,7 +3640,7 @@ export const useGameStore = create<GameState>()(
             q.id === 'q_social_cheer' ? { ...q, progress: Math.min(q.target, q.progress + 1) } : q
           ),
         });
-        state.showToast(`🔔 哐噹！已拿 20kg 啞鈴敲了【${target.nameZh}】提醒他快去運動破盾！`);
+        state.showToast('邀約送出了！大家照自己的步調來就好。');
       },
 
       simulateFriendWorkoutJoin: (memberId) => {
