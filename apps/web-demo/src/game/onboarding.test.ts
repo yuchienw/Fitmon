@@ -621,11 +621,12 @@ describe('T6 Onboarding Pure Engine & Copy Constants (Milestone 1)', () => {
       assert.ok(modalCode.includes('#F0FAF5'));
 
       // Image assets
-      assert.ok(modalCode.includes('/t6/hero-idle.png'));
-      assert.ok(modalCode.includes('/t6/hero-cheer.png'));
-      assert.ok(modalCode.includes('/t6/hero-charged.png'));
-      assert.ok(modalCode.includes('/assets/adventure/boss_sofa_potato.svg'));
-      assert.ok(modalCode.includes('/t4-d4/icon-walk.png'));
+      assert.ok(modalCode.includes('publicAsset') || modalCode.includes('t4Asset'));
+      assert.ok(modalCode.includes('t6/hero-idle.png'));
+      assert.ok(modalCode.includes('t6/hero-cheer.png'));
+      assert.ok(modalCode.includes('t6/hero-charged.png'));
+      assert.ok(modalCode.includes('assets/adventure/boss_sofa_potato.svg'));
+      assert.ok(modalCode.includes('t4-d4/icon-walk.png'));
 
       // T6-c Rewards text
       assert.ok(modalCode.includes('+100'));
@@ -721,7 +722,8 @@ describe('T6 Onboarding Pure Engine & Copy Constants (Milestone 1)', () => {
       assert.ok(cardCode.includes('data-testid="onboarding-hint-sortie"'));
 
       // Boss sofa potato svg
-      assert.ok(cardCode.includes('/assets/adventure/boss_sofa_potato.svg'));
+      assert.ok(cardCode.includes('publicAsset') || cardCode.includes('bossSpriteUrl'));
+      assert.ok(cardCode.includes('assets/adventure/boss_sofa_potato.svg'));
 
       // Spotlight ring on 去出擊
       assert.ok(cardCode.includes('0 0 0 6px #FFFDF8'));

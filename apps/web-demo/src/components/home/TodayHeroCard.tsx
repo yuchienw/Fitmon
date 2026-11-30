@@ -30,6 +30,7 @@ import {
   SkipChoiceSheet,
   RestConfirmSheet,
 } from '../sheets/SkipTodaySheets';
+import { publicAsset } from '../../game/sportAssets';
 
 export interface TodayHeroCardProps {
   now?: number | Date;
@@ -696,7 +697,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({ now: propNow }) =>
             >
               <div className="flex items-start gap-2.5">
                 <img
-                  src="/assets/adventure/boss_sofa_potato.svg"
+                  src={publicAsset('assets/adventure/boss_sofa_potato.svg')}
                   alt="Boss"
                   className="w-7 h-7 shrink-0 select-none object-contain"
                 />

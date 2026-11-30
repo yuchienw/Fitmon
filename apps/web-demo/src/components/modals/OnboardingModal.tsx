@@ -17,6 +17,7 @@ import {
   ONBOARDING_BTN_START,
   shouldShowOnboardingFlow,
 } from '../../game/onboarding';
+import { publicAsset } from '../../game/sportAssets';
 
 export type OnboardingStepKey = 'a' | 'b' | 'c' | 'd';
 
@@ -182,7 +183,7 @@ export const OnboardingModal: React.FC = () => {
                 className="relative rounded-[18px] border-[1.5px] border-[#E5DCCB] flex items-end justify-center overflow-hidden h-[170px] sm:h-[220px] max-h-[28vh] flex-shrink-0"
               >
                 <img
-                  src="/t6/hero-cheer.png"
+                  src={publicAsset('t6/hero-cheer.png')}
                   alt="FitMon Hero Cheer"
                   className="h-[155px] sm:h-[200px] max-h-[92%] object-contain block"
                 />
@@ -197,7 +198,7 @@ export const OnboardingModal: React.FC = () => {
                 className="relative rounded-[18px] border-[1.5px] border-[#E5DCCB] flex items-end justify-center overflow-hidden h-[155px] sm:h-[195px] max-h-[26vh] flex-shrink-0"
               >
                 <img
-                  src="/t6/hero-idle.png"
+                  src={publicAsset('t6/hero-idle.png')}
                   alt="FitMon Hero Idle"
                   className="h-[140px] sm:h-[180px] max-h-[92%] object-contain block"
                 />
@@ -212,7 +213,7 @@ export const OnboardingModal: React.FC = () => {
                 className="relative rounded-[18px] border-[1.5px] border-[#E5DCCB] flex items-end justify-center overflow-hidden h-[125px] sm:h-[160px] max-h-[22vh] flex-shrink-0"
               >
                 <img
-                  src="/t6/hero-cheer.png"
+                  src={publicAsset('t6/hero-cheer.png')}
                   alt="FitMon Hero Cheer"
                   className="h-[115px] sm:h-[148px] max-h-[92%] object-contain block"
                 />
@@ -227,13 +228,13 @@ export const OnboardingModal: React.FC = () => {
                 className="relative rounded-[18px] border-[1.5px] border-[#E5DCCB] flex items-end justify-center overflow-hidden h-[175px] sm:h-[225px] max-h-[28vh] flex-shrink-0"
               >
                 <img
-                  src="/assets/adventure/boss_sofa_potato.svg"
+                  src={publicAsset('assets/adventure/boss_sofa_potato.svg')}
                   alt="Sofa Potato Boss"
                   className="absolute left-[10%] sm:left-[12%] bottom-2 w-[100px] sm:w-[120px] object-contain"
                 />
                 <div className="relative z-10 ml-10 sm:ml-12">
                   <img
-                    src="/t6/hero-charged.png"
+                    src={publicAsset('t6/hero-charged.png')}
                     alt="FitMon Hero Charged"
                     className="h-[155px] sm:h-[195px] max-h-[92%] object-contain block"
                   />
@@ -252,7 +253,7 @@ export const OnboardingModal: React.FC = () => {
                 }`}
               >
                 <img
-                  src="/t4-d4/icon-walk.png"
+                  src={publicAsset('t4-d4/icon-walk.png')}
                   alt=""
                   className="h-7 w-7 object-contain block mx-auto mb-1"
                 />
@@ -324,7 +325,7 @@ export const OnboardingModal: React.FC = () => {
                 }`}
               >
                 <img
-                  src="/assets/adventure/boss_sofa_potato.svg"
+                  src={publicAsset('assets/adventure/boss_sofa_potato.svg')}
                   alt=""
                   className="h-7 w-7 object-contain block mx-auto mb-1"
                 />
