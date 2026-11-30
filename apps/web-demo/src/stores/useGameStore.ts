@@ -111,6 +111,12 @@ import {
   reportPlayer,
   updatePrivacySettings,
 } from '../game/privacySafety';
+import {
+  completeOnboarding as completeOnboardingLogic,
+  replayOnboarding as replayOnboardingLogic,
+  dismissWorkoutHint as dismissWorkoutHintLogic,
+  dismissSortieHint as dismissSortieHintLogic,
+} from '../game/onboarding';
 import { IS_DEMO, DEMO_PLAYER_DIRECTORY } from '../config/demo';
 
 export type {
@@ -731,6 +737,8 @@ export interface GameState {
   onboardingCompletedAt: string | null;
   onboardingWorkoutHintSeenAt: string | null;
   onboardingSortieHintSeenAt: string | null;
+  onboardingResumeToSettings: boolean;
+  onboardingSortieHintArmed: boolean;
   personalMaxStage: number;
   squadMaxStage: number;
   personalMaxDamage: number;
@@ -901,6 +909,13 @@ export interface GameState {
   simulateIncomingInvite: (params?: { fromSquadId?: string; source?: SquadSocialSource }) => void;
   resolvePendingAsFake: (params: { id: string; accept: boolean }) => void;
 
+  // Onboarding Actions (T6)
+  completeOnboarding: (now?: string | number | Date) => void;
+  replayOnboarding: () => void;
+  markWorkoutHintSeen: (now?: string | number | Date) => void;
+  markSortieHintSeen: (now?: string | number | Date) => void;
+  setOnboardingSortieHintArmed: (armed: boolean) => void;
+
   // Biometrics & Demo Cheats
   updateBiometrics: (partial: Partial<GameState['biometrics']>) => void;
   setDevRoomPoseOverride: (pose: RoomPoseOverride) => void;
@@ -1041,7 +1056,13 @@ export const useGameStore = create<GameState>()(
       lowStaminaSheet: null,
 
       setCheckinSheetOpen: (open) => set({ checkinSheetOpen: open }),
-      setCheckinResult: (res) => set({ checkinResult: res }),
+      setCheckinResult: (res) => {
+        if (res === null && get().checkinResult !== null) {
+          set({ checkinResult: null, onboardingSortieHintArmed: true });
+        } else {
+          set({ checkinResult: res });
+        }
+      },
       setUnwellSheetOpen: (open) => set({ unwellSheetOpen: open }),
       setDisclaimerOpen: (open) =>
         set({
@@ -1172,6 +1193,8 @@ export const useGameStore = create<GameState>()(
       onboardingCompletedAt: null,
       onboardingWorkoutHintSeenAt: null,
       onboardingSortieHintSeenAt: null,
+      onboardingResumeToSettings: false,
+      onboardingSortieHintArmed: false,
       personalMaxStage: 1,
       squadMaxStage: 1,
       personalMaxDamage: 0,
@@ -4547,6 +4570,30 @@ export const useGameStore = create<GameState>()(
         localStorage.removeItem('fitmon-mvp-storage-v6');
         window.location.reload();
       },
+
+      // Onboarding Actions (T6)
+      completeOnboarding: (now) => {
+        const patch = completeOnboardingLogic(now);
+        set({ ...patch, onboardingResumeToSettings: false });
+      },
+
+      replayOnboarding: () => {
+        set({ onboardingCompletedAt: null, onboardingResumeToSettings: true });
+      },
+
+      markWorkoutHintSeen: (now) => {
+        const patch = dismissWorkoutHintLogic(now);
+        set(patch);
+      },
+
+      markSortieHintSeen: (now) => {
+        const patch = dismissSortieHintLogic(now);
+        set({ ...patch, onboardingSortieHintArmed: false });
+      },
+
+      setOnboardingSortieHintArmed: (armed) => {
+        set({ onboardingSortieHintArmed: armed });
+      },
     }),
     {
       name: 'fitmon-mvp-storage-v6',
@@ -4586,6 +4633,8 @@ export const useGameStore = create<GameState>()(
         if (state.onboardingCompletedAt === undefined) state.onboardingCompletedAt = null;
         if (state.onboardingWorkoutHintSeenAt === undefined) state.onboardingWorkoutHintSeenAt = null;
         if (state.onboardingSortieHintSeenAt === undefined) state.onboardingSortieHintSeenAt = null;
+        state.onboardingResumeToSettings = false;
+        state.onboardingSortieHintArmed = false;
       },
       partialize: (state) => ({
         locale: state.locale,

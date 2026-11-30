@@ -16,6 +16,10 @@ import {
 import { useGameStore, RoomPoseOverride } from '../../stores/useGameStore';
 import { IS_DEMO } from '../../config/demo';
 import { useDevToolsEnabled, setDevToolsEnabled } from '../../config/devTools';
+import {
+  ONBOARDING_T6_F_TITLE,
+  ONBOARDING_T6_F_SUBTITLE,
+} from '../../game/onboarding';
 
 export const SettingsModal: React.FC = () => {
   const store = useGameStore();
@@ -137,6 +141,35 @@ export const SettingsModal: React.FC = () => {
               {store.bgmEnabled ? '播放中 ON' : '關閉 OFF'}
             </button>
           </div>
+        </div>
+
+        {/* 其他 (T6-f) */}
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold text-slate-400 px-1">
+            其他
+          </div>
+          <button
+            type="button"
+            data-testid="settings-replay-onboarding"
+            onClick={() => {
+              store.replayOnboarding();
+              store.setSettingsOpen(false);
+            }}
+            className="w-full min-h-[44px] flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-lg shrink-0 select-none">🧭</span>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-200">
+                  {ONBOARDING_T6_F_TITLE}
+                </div>
+                <div className="text-[11px] text-slate-400 font-medium truncate">
+                  {ONBOARDING_T6_F_SUBTITLE}
+                </div>
+              </div>
+            </div>
+            <span className="text-slate-500 font-black text-sm ml-2 shrink-0">›</span>
+          </button>
         </div>
 
         {/* Developer / MVP Quick Test Cheats */}

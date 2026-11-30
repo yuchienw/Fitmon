@@ -78,6 +78,11 @@ describe('T7-A2 Fresh Save Initial Defaults (PRODUCT-AUDIT A3 / B10)', () => {
     assert.equal(slice.coins, ECONOMY_CONFIG.ftueStarterCoins);
     assert.equal(slice.coins, 350);
     assert.deepEqual(slice.checkinDayKeys, []);
+
+    // 9. Onboarding flags all null (T6)
+    assert.equal(slice.onboardingCompletedAt, null);
+    assert.equal(slice.onboardingWorkoutHintSeenAt, null);
+    assert.equal(slice.onboardingSortieHintSeenAt, null);
   });
 });
 
