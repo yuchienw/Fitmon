@@ -6,7 +6,6 @@ import {
   Bell,
   RefreshCw,
   ArrowRight,
-  ShieldAlert,
   Zap,
   LogOut,
 } from 'lucide-react';
@@ -194,7 +193,7 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
   const hasManagementActions =
     (context === 'squad_confirm' && !worked) ||
     ((context === 'island' || context === 'tower') && (!worked || !!onNavigateToSquadConfirm)) ||
-    context === 'list' ||
+    (context === 'list' && (!worked || devToolsEnabled)) ||
     (store.isSquadLeader && !!member && member.id !== DEMO_PLAYER_ID);
 
   // Refresh Teammate Avatar cache from id-exact sources (PR #2 QA Spec)
@@ -369,7 +368,7 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
                     className="retro-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 py-2.5 text-xs font-black text-white shadow-md active:translate-y-0.5"
                   >
                     <Bell className="h-3.5 w-3.5" />
-                    <span>催促運動 ({member.nudgedCount})</span>
+                    <span>約一起打 Boss</span>
                   </button>
                 </div>
               )}
@@ -384,7 +383,7 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
                       className="retro-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 py-2.5 text-xs font-black text-white shadow-md active:translate-y-0.5"
                     >
                       <Bell className="h-3.5 w-3.5" />
-                      <span>催促運動 ({member.nudgedCount})</span>
+                      <span>約一起打 Boss</span>
                     </button>
                   )}
                   {onNavigateToSquadConfirm && (
@@ -404,8 +403,8 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
               )}
 
               {/* Context C: Plaza Tab Secondary / Accessibility List */}
-              {context === 'list' && (
-                <div className={member.isSuspectedCheater ? 'grid grid-cols-2 gap-2' : 'space-y-2'}>
+              {context === 'list' && (!worked || devToolsEnabled) && (
+                <div className="space-y-2">
                   {!worked ? (
                     <button
                       type="button"
@@ -413,7 +412,7 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
                       className="retro-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-500 py-2.5 text-xs font-black text-white shadow active:translate-y-0.5"
                     >
                       <Bell className="h-3.5 w-3.5" />
-                      <span>敲他 ({member.nudgedCount})</span>
+                      <span>約一起打 Boss</span>
                     </button>
                   ) : devToolsEnabled ? (
                     <button
@@ -422,20 +421,9 @@ export const TeammateInspectSheet: React.FC<TeammateInspectSheetProps> = ({
                       className="retro-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-cyan-600 py-2.5 text-xs font-black text-white shadow active:translate-y-0.5"
                     >
                       <Zap className="h-3.5 w-3.5" />
-                      <span>模擬運動</span>
+                      <span>模擬運動（測試用）</span>
                     </button>
                   ) : null}
-
-                  {member.isSuspectedCheater && (
-                    <button
-                      type="button"
-                      onClick={() => store.reportCheatingMember(member.id)}
-                      className="retro-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-700 py-2.5 text-xs font-black text-white shadow active:translate-y-0.5"
-                    >
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      <span>抓包作弊</span>
-                    </button>
-                  )}
                 </div>
               )}
 
