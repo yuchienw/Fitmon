@@ -1,0 +1,568 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test, describe, beforeEach } from 'node:test';
+import { create } from 'zustand';
+import {
+  ONBOARDING_T6_A_TITLE,
+  ONBOARDING_T6_A_BODY,
+  ONBOARDING_T6_B_TITLE,
+  ONBOARDING_T6_B_BODY,
+  ONBOARDING_T6_B_NOTE,
+  ONBOARDING_T6_C_TITLE,
+  ONBOARDING_T6_C_BODY,
+  ONBOARDING_T6_D_TITLE,
+  ONBOARDING_T6_D_BODY,
+  ONBOARDING_T6_D_NOTE,
+  ONBOARDING_BTN_SKIP,
+  ONBOARDING_BTN_NEXT,
+  ONBOARDING_BTN_START,
+  ONBOARDING_T6_F_TITLE,
+  ONBOARDING_T6_F_SUBTITLE,
+  ONBOARDING_T6_G_TITLE,
+  ONBOARDING_T6_G_BODY,
+  ONBOARDING_T6_H_TITLE,
+  ONBOARDING_T6_H_BODY,
+  ONBOARDING_COPY,
+  shouldShowOnboardingFlow,
+  shouldShowWorkoutHint,
+  shouldShowSortieHint,
+  completeOnboarding,
+  replayOnboarding,
+  dismissWorkoutHint,
+  dismissSortieHint,
+  assertOnboardingFlagsPrivate,
+} from './onboarding.ts';
+import { getTeammatePublicStatus, maskTeammateWeekDays } from './skipToday.ts';
+import { formatSquadShareText } from './squadInviteRules.ts';
+import { getFreshInitialSaveSlice } from './freshSave.ts';
+
+describe('T6 Onboarding Pure Engine & Copy Constants (Milestone 1)', () => {
+  describe('1. Copy Constants Verification (Coach 11/28 14:53 Final Text)', () => {
+    test('T6-a copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_A_TITLE, '在這裡，運動之後就能出擊。');
+      assert.equal(ONBOARDING_T6_A_BODY, '先記下運動，有效紀錄會自動打卡；打卡後就能出擊。');
+
+      assert.equal(ONBOARDING_COPY.a.title, '在這裡，運動之後就能出擊。');
+      assert.equal(ONBOARDING_COPY.a.body, '先記下運動，有效紀錄會自動打卡；打卡後就能出擊。');
+    });
+
+    test('T6-b copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_B_TITLE, '先記下今天的運動');
+      assert.equal(
+        ONBOARDING_T6_B_BODY,
+        '散步、伸展都算，也可以分好幾次。一天加起來滿 10 分鐘，就會自動打卡。'
+      );
+      assert.equal(ONBOARDING_T6_B_NOTE, '有動就算數，不必練很重，照自己的步調就好。');
+
+      assert.equal(ONBOARDING_COPY.b.title, '先記下今天的運動');
+      assert.equal(
+        ONBOARDING_COPY.b.body,
+        '散步、伸展都算，也可以分好幾次。一天加起來滿 10 分鐘，就會自動打卡。'
+      );
+      assert.equal(ONBOARDING_COPY.b.note, '有動就算數，不必練很重，照自己的步調就好。');
+    });
+
+    test('T6-c copy strictly matches specification and has no note', () => {
+      assert.equal(ONBOARDING_T6_C_TITLE, '有效運動後，會自動打卡');
+      assert.equal(ONBOARDING_T6_C_BODY, '不用再按一次。一天只發一次獎勵。');
+
+      assert.equal(ONBOARDING_COPY.c.title, '有效運動後，會自動打卡');
+      assert.equal(ONBOARDING_COPY.c.body, '不用再按一次。一天只發一次獎勵。');
+      assert.equal((ONBOARDING_COPY.c as any).note, undefined);
+    });
+
+    test('T6-d copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_D_TITLE, '打卡之後，就可以出擊');
+      assert.equal(ONBOARDING_T6_D_BODY, '去打今天的 Boss。看完就可以開始了。');
+      assert.equal(
+        ONBOARDING_T6_D_NOTE,
+        '本週動越多天，傷害越高，動滿 3 天就到最高。裝備只是外觀，不會加成攻擊。'
+      );
+
+      assert.equal(ONBOARDING_COPY.d.title, '打卡之後，就可以出擊');
+      assert.equal(ONBOARDING_COPY.d.body, '去打今天的 Boss。看完就可以開始了。');
+      assert.equal(
+        ONBOARDING_COPY.d.note,
+        '本週動越多天，傷害越高，動滿 3 天就到最高。裝備只是外觀，不會加成攻擊。'
+      );
+    });
+
+    test('Buttons copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_BTN_SKIP, '略過');
+      assert.equal(ONBOARDING_BTN_NEXT, '下一步');
+      assert.equal(ONBOARDING_BTN_START, '開始');
+
+      assert.equal(ONBOARDING_COPY.buttons.skip, '略過');
+      assert.equal(ONBOARDING_COPY.buttons.next, '下一步');
+      assert.equal(ONBOARDING_COPY.buttons.start, '開始');
+    });
+
+    test('T6-f (replay) copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_F_TITLE, '再看一次新手引導');
+      assert.equal(ONBOARDING_T6_F_SUBTITLE, '只重看說明，不會重置進度和紀錄');
+
+      assert.equal(ONBOARDING_COPY.f.title, '再看一次新手引導');
+      assert.equal(ONBOARDING_COPY.f.subtitle, '只重看說明，不會重置進度和紀錄');
+    });
+
+    test('T6-g (workout hint) copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_G_TITLE, '先記一次運動');
+      assert.equal(
+        ONBOARDING_T6_G_BODY,
+        '動滿 10 分鐘，或達到這項運動的距離，就會自動打卡。'
+      );
+
+      assert.equal(ONBOARDING_COPY.g.title, '先記一次運動');
+      assert.equal(
+        ONBOARDING_COPY.g.body,
+        '動滿 10 分鐘，或達到這項運動的距離，就會自動打卡。'
+      );
+    });
+
+    test('T6-h (sortie hint) copy strictly matches specification', () => {
+      assert.equal(ONBOARDING_T6_H_TITLE, '今天已打卡');
+      assert.equal(ONBOARDING_T6_H_BODY, '可以去出擊了。');
+
+      assert.equal(ONBOARDING_COPY.h.title, '今天已打卡');
+      assert.equal(ONBOARDING_COPY.h.body, '可以去出擊了。');
+    });
+  });
+
+  describe('2. shouldShowOnboardingFlow', () => {
+    test('returns false when disclaimer is not accepted yet', () => {
+      assert.equal(
+        shouldShowOnboardingFlow({ disclaimerAcceptedAt: null, onboardingCompletedAt: null }),
+        false
+      );
+      assert.equal(
+        shouldShowOnboardingFlow({ disclaimerAcceptedAt: undefined, onboardingCompletedAt: null }),
+        false
+      );
+      assert.equal(
+        shouldShowOnboardingFlow({ disclaimerAcceptedAt: 0, onboardingCompletedAt: null }),
+        false
+      );
+      assert.equal(
+        shouldShowOnboardingFlow({ disclaimerAcceptedAt: '', onboardingCompletedAt: null }),
+        false
+      );
+      assert.equal(
+        shouldShowOnboardingFlow({ disclaimerAcceptedAt: '   ', onboardingCompletedAt: null }),
+        false
+      );
+      assert.equal(shouldShowOnboardingFlow(null), false);
+    });
+
+    test('returns true when disclaimer is accepted and onboarding is not completed', () => {
+      // number timestamp
+      assert.equal(
+        shouldShowOnboardingFlow({
+          disclaimerAcceptedAt: 1732957200000,
+          onboardingCompletedAt: null,
+        }),
+        true
+      );
+      // ISO string
+      assert.equal(
+        shouldShowOnboardingFlow({
+          disclaimerAcceptedAt: '2026-11-28T14:53:00.000Z',
+          onboardingCompletedAt: null,
+        }),
+        true
+      );
+      // empty or whitespace onboardingCompletedAt
+      assert.equal(
+        shouldShowOnboardingFlow({
+          disclaimerAcceptedAt: 1732957200000,
+          onboardingCompletedAt: '',
+        }),
+        true
+      );
+      assert.equal(
+        shouldShowOnboardingFlow({
+          disclaimerAcceptedAt: 1732957200000,
+          onboardingCompletedAt: '   ',
+        }),
+        true
+      );
+    });
+
+    test('returns false when onboarding is already completed', () => {
+      assert.equal(
+        shouldShowOnboardingFlow({
+          disclaimerAcceptedAt: 1732957200000,
+          onboardingCompletedAt: '2026-11-28T14:53:00.000Z',
+        }),
+        false
+      );
+    });
+  });
+
+  describe('3. shouldShowWorkoutHint', () => {
+    test('returns true when not checked in, hint not seen, and neither rest nor caring', () => {
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: null,
+          checkedIn: false,
+          isRestDay: false,
+          isCaringDay: false,
+        }),
+        true
+      );
+    });
+
+    test('returns false when already checked in', () => {
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: null,
+          checkedIn: true,
+          isRestDay: false,
+          isCaringDay: false,
+        }),
+        false
+      );
+    });
+
+    test('returns false when hint was already seen', () => {
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: '2026-11-28T10:00:00.000Z',
+          checkedIn: false,
+          isRestDay: false,
+          isCaringDay: false,
+        }),
+        false
+      );
+    });
+
+    test('returns false when resting or caring, and does not alter seen status', () => {
+      // rest day
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: null,
+          checkedIn: false,
+          isRestDay: true,
+          isCaringDay: false,
+        }),
+        false
+      );
+      // caring day
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: null,
+          checkedIn: false,
+          isRestDay: false,
+          isCaringDay: true,
+        }),
+        false
+      );
+      // both
+      assert.equal(
+        shouldShowWorkoutHint({
+          onboardingWorkoutHintSeenAt: null,
+          checkedIn: false,
+          isRestDay: true,
+          isCaringDay: true,
+        }),
+        false
+      );
+    });
+  });
+
+  describe('4. shouldShowSortieHint', () => {
+    test('returns true when checked in, not sortied today, hint not seen, and reward modal is closed', () => {
+      assert.equal(
+        shouldShowSortieHint({
+          onboardingSortieHintSeenAt: null,
+          checkedIn: true,
+          hasSortiedToday: false,
+          rewardModalOpen: false,
+        }),
+        true
+      );
+    });
+
+    test('returns false when not checked in yet', () => {
+      assert.equal(
+        shouldShowSortieHint({
+          onboardingSortieHintSeenAt: null,
+          checkedIn: false,
+          hasSortiedToday: false,
+          rewardModalOpen: false,
+        }),
+        false
+      );
+    });
+
+    test('returns false when already sortied today', () => {
+      assert.equal(
+        shouldShowSortieHint({
+          onboardingSortieHintSeenAt: null,
+          checkedIn: true,
+          hasSortiedToday: true,
+          rewardModalOpen: false,
+        }),
+        false
+      );
+    });
+
+    test('returns false while reward modal is still open', () => {
+      assert.equal(
+        shouldShowSortieHint({
+          onboardingSortieHintSeenAt: null,
+          checkedIn: true,
+          hasSortiedToday: false,
+          rewardModalOpen: true,
+        }),
+        false
+      );
+    });
+
+    test('returns false when hint was already seen', () => {
+      assert.equal(
+        shouldShowSortieHint({
+          onboardingSortieHintSeenAt: '2026-11-28T11:00:00.000Z',
+          checkedIn: true,
+          hasSortiedToday: false,
+          rewardModalOpen: false,
+        }),
+        false
+      );
+    });
+  });
+
+  describe('5. State Transition Pure Helpers', () => {
+    test('completeOnboarding produces ISO timestamp and leaves other flags untouched', () => {
+      const fixedTime = '2026-11-28T14:53:00.000Z';
+      const patch = completeOnboarding(fixedTime);
+      assert.deepEqual(patch, { onboardingCompletedAt: fixedTime });
+
+      const autoPatch = completeOnboarding();
+      assert.ok(typeof autoPatch.onboardingCompletedAt === 'string');
+      assert.ok(!isNaN(Date.parse(autoPatch.onboardingCompletedAt)));
+    });
+
+    test('replayOnboarding clears onboardingCompletedAt to null and preserves g/h flags', () => {
+      const existingState = {
+        onboardingCompletedAt: '2026-11-28T14:53:00.000Z',
+        onboardingWorkoutHintSeenAt: '2026-11-28T15:00:00.000Z',
+        onboardingSortieHintSeenAt: '2026-11-28T16:00:00.000Z',
+        nickname: 'Hero',
+      };
+      const replayed = replayOnboarding(existingState);
+      assert.equal(replayed.onboardingCompletedAt, null);
+      assert.equal(replayed.onboardingWorkoutHintSeenAt, '2026-11-28T15:00:00.000Z');
+      assert.equal(replayed.onboardingSortieHintSeenAt, '2026-11-28T16:00:00.000Z');
+      assert.equal(replayed.nickname, 'Hero');
+
+      const bareReplayed = replayOnboarding();
+      assert.deepEqual(bareReplayed, { onboardingCompletedAt: null });
+    });
+
+    test('dismissWorkoutHint and dismissSortieHint write ISO strings', () => {
+      const fixedTime = '2026-11-28T17:00:00.000Z';
+      const wPatch = dismissWorkoutHint(fixedTime);
+      assert.deepEqual(wPatch, { onboardingWorkoutHintSeenAt: fixedTime });
+
+      const sPatch = dismissSortieHint(fixedTime);
+      assert.deepEqual(sPatch, { onboardingSortieHintSeenAt: fixedTime });
+    });
+  });
+
+  describe('6. Fresh Save Slice Onboarding Defaults', () => {
+    test('getFreshInitialSaveSlice defaults all 3 onboarding flags to null', () => {
+      const fresh = getFreshInitialSaveSlice();
+      assert.equal(fresh.onboardingCompletedAt, null);
+      assert.equal(fresh.onboardingWorkoutHintSeenAt, null);
+      assert.equal(fresh.onboardingSortieHintSeenAt, null);
+    });
+  });
+
+  describe('7. Privacy & Safety Assertions (T3-D5 / T1-D5 / T1-D6 / T6)', () => {
+    test('assertOnboardingFlagsPrivate allows clean public outputs', () => {
+      // 1. getTeammatePublicStatus
+      const publicStatus = getTeammatePublicStatus({
+        hasWorkedOutToday: false,
+        onboardingCompletedAt: '2026-11-28',
+        onboardingWorkoutHintSeenAt: '2026-11-28',
+        isRestDay: true,
+        isCaringForBody: true,
+      });
+      assertOnboardingFlagsPrivate(publicStatus);
+      assert.equal(publicStatus.worked, false);
+      assert.equal(publicStatus.label, '還沒動');
+      assert.equal((publicStatus as any).onboardingCompletedAt, undefined);
+
+      // 2. maskTeammateWeekDays
+      const masked = maskTeammateWeekDays([
+        { dayKey: '2026-11-28', checkedIn: false, isRest: true, isCaring: false, unwellCount: 2 },
+        { dayKey: '2026-11-29', checkedIn: true, isRest: false, isCaring: true, unwellCount: 1 },
+      ]);
+      assertOnboardingFlagsPrivate(masked);
+      assert.deepEqual(masked, [
+        { dayKey: '2026-11-28', status: 'not_yet' },
+        { dayKey: '2026-11-29', status: 'done' },
+      ]);
+
+      // 3. formatSquadShareText
+      const shareText = formatSquadShareText('小明', '勇者戰隊', 'ABC123');
+      assertOnboardingFlagsPrivate(shareText);
+      assert.ok(!shareText.includes('onboarding'));
+      assert.ok(!shareText.includes('照顧身體'));
+      assert.ok(!shareText.includes('不舒服'));
+    });
+
+    test('assertOnboardingFlagsPrivate catches private leaks', () => {
+      assert.throws(
+        () => assertOnboardingFlagsPrivate({ onboardingCompletedAt: '2026-11-28' }),
+        /Privacy violation/
+      );
+      assert.throws(
+        () => assertOnboardingFlagsPrivate({ nested: { isCaringForBody: true } }),
+        /Privacy violation/
+      );
+      assert.throws(
+        () => assertOnboardingFlagsPrivate('隊友正在照顧身體中'),
+        /Privacy violation/
+      );
+      assert.throws(
+        () => assertOnboardingFlagsPrivate('隊友今天感到不舒服'),
+        /Privacy violation/
+      );
+    });
+  });
+
+  describe('8. GameStore Onboarding Actions & Source Contract', () => {
+    // 8a. Live Zustand Slice Verification with the store logic
+    type TestOnboardingSlice = {
+      onboardingCompletedAt: string | null;
+      onboardingWorkoutHintSeenAt: string | null;
+      onboardingSortieHintSeenAt: string | null;
+      onboardingResumeToSettings: boolean;
+      completeOnboarding: (now?: string | number | Date) => void;
+      replayOnboarding: () => void;
+      markWorkoutHintSeen: (now?: string | number | Date) => void;
+      markSortieHintSeen: (now?: string | number | Date) => void;
+    };
+
+    const createTestStore = () =>
+      create<TestOnboardingSlice>((set) => ({
+        onboardingCompletedAt: null,
+        onboardingWorkoutHintSeenAt: null,
+        onboardingSortieHintSeenAt: null,
+        onboardingResumeToSettings: false,
+
+        completeOnboarding: (now) => {
+          const patch = completeOnboarding(now);
+          set({ ...patch, onboardingResumeToSettings: false });
+        },
+
+        replayOnboarding: () => {
+          set({ onboardingCompletedAt: null, onboardingResumeToSettings: true });
+        },
+
+        markWorkoutHintSeen: (now) => {
+          const patch = dismissWorkoutHint(now);
+          set(patch);
+        },
+
+        markSortieHintSeen: (now) => {
+          const patch = dismissSortieHint(now);
+          set(patch);
+        },
+      }));
+
+    test('completeOnboarding in store sets onboardingCompletedAt without modifying hint flags', () => {
+      const store = createTestStore();
+      const fixedTime = '2026-11-28T14:53:00.000Z';
+      store.getState().completeOnboarding(fixedTime);
+
+      const state = store.getState();
+      assert.equal(state.onboardingCompletedAt, fixedTime);
+      assert.equal(state.onboardingWorkoutHintSeenAt, null);
+      assert.equal(state.onboardingSortieHintSeenAt, null);
+      assert.equal(state.onboardingResumeToSettings, false);
+    });
+
+    test('replayOnboarding clears onboardingCompletedAt to null, sets resume flag, and preserves hint flags', () => {
+      const store = createTestStore();
+      store.setState({
+        onboardingCompletedAt: '2026-11-28T14:53:00.000Z',
+        onboardingWorkoutHintSeenAt: '2026-11-28T15:00:00.000Z',
+        onboardingSortieHintSeenAt: '2026-11-28T16:00:00.000Z',
+        onboardingResumeToSettings: false,
+      });
+
+      store.getState().replayOnboarding();
+
+      const state = store.getState();
+      assert.equal(state.onboardingCompletedAt, null);
+      assert.equal(state.onboardingWorkoutHintSeenAt, '2026-11-28T15:00:00.000Z');
+      assert.equal(state.onboardingSortieHintSeenAt, '2026-11-28T16:00:00.000Z');
+      assert.equal(state.onboardingResumeToSettings, true);
+    });
+
+    test('markWorkoutHintSeen and markSortieHintSeen update respective timestamps', () => {
+      const store = createTestStore();
+      const fixedTime1 = '2026-11-28T17:00:00.000Z';
+      const fixedTime2 = '2026-11-28T18:00:00.000Z';
+
+      store.getState().markWorkoutHintSeen(fixedTime1);
+      assert.equal(store.getState().onboardingWorkoutHintSeenAt, fixedTime1);
+      assert.equal(store.getState().onboardingSortieHintSeenAt, null);
+
+      store.getState().markSortieHintSeen(fixedTime2);
+      assert.equal(store.getState().onboardingWorkoutHintSeenAt, fixedTime1);
+      assert.equal(store.getState().onboardingSortieHintSeenAt, fixedTime2);
+    });
+
+    // 8b. Static Verification of useGameStore.ts source code
+    test('useGameStore.ts source code satisfies all T6 constraints', () => {
+      const storeCode = fs.readFileSync(
+        new URL('../stores/useGameStore.ts', import.meta.url),
+        'utf8'
+      );
+
+      // Interface fields
+      assert.ok(storeCode.includes('onboardingCompletedAt: string | null;'));
+      assert.ok(storeCode.includes('onboardingWorkoutHintSeenAt: string | null;'));
+      assert.ok(storeCode.includes('onboardingSortieHintSeenAt: string | null;'));
+      assert.ok(storeCode.includes('onboardingResumeToSettings: boolean;'));
+
+      // Action signatures in GameState interface
+      assert.ok(storeCode.includes('completeOnboarding: (now?: string | number | Date) => void;'));
+      assert.ok(storeCode.includes('replayOnboarding: () => void;'));
+      assert.ok(storeCode.includes('markWorkoutHintSeen: (now?: string | number | Date) => void;'));
+      assert.ok(storeCode.includes('markSortieHintSeen: (now?: string | number | Date) => void;'));
+
+      // Initial state values
+      assert.ok(storeCode.includes('onboardingCompletedAt: null,'));
+      assert.ok(storeCode.includes('onboardingWorkoutHintSeenAt: null,'));
+      assert.ok(storeCode.includes('onboardingSortieHintSeenAt: null,'));
+      assert.ok(storeCode.includes('onboardingResumeToSettings: false,'));
+
+      // Action implementations
+      assert.ok(storeCode.includes('completeOnboarding: (now) => {'));
+      assert.ok(storeCode.includes('replayOnboarding: () => {'));
+      assert.ok(storeCode.includes('markWorkoutHintSeen: (now) => {'));
+      assert.ok(storeCode.includes('markSortieHintSeen: (now) => {'));
+
+      // Storage version and key unchanged
+      assert.ok(storeCode.includes("name: 'fitmon-mvp-storage-v6'"));
+      assert.ok(storeCode.includes('version: 4'));
+
+      // Partialize checks
+      const partializeMatch = storeCode.match(/partialize:\s*\(state\)\s*=>\s*\(\{([\s\S]*?)\}\)/);
+      assert.ok(partializeMatch, 'partialize must exist');
+      const partializeBody = partializeMatch[1];
+      assert.ok(partializeBody.includes('onboardingCompletedAt: state.onboardingCompletedAt'));
+      assert.ok(partializeBody.includes('onboardingWorkoutHintSeenAt: state.onboardingWorkoutHintSeenAt'));
+      assert.ok(partializeBody.includes('onboardingSortieHintSeenAt: state.onboardingSortieHintSeenAt'));
+      // onboardingResumeToSettings must NOT be persisted
+      assert.equal(partializeBody.includes('onboardingResumeToSettings'), false);
+
+      // Rehydrate checks
+      assert.ok(storeCode.includes('state.onboardingResumeToSettings = false;'));
+    });
+  });
+});

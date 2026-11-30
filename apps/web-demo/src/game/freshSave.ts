@@ -516,6 +516,9 @@ export function getFreshInitialSaveSlice() {
     ],
     ...FRESH_INITIAL_CAREER_STATS,
     ...FRESH_INITIAL_SQUAD,
+    onboardingCompletedAt: null,
+    onboardingWorkoutHintSeenAt: null,
+    onboardingSortieHintSeenAt: null,
   };
 }
 
