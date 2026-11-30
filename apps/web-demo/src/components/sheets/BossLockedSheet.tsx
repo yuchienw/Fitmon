@@ -3,6 +3,7 @@ import { useGameStore } from '../../stores/useGameStore';
 import { accumulateDayProgress } from '../../game/dayProgress';
 import { getLocalDayKey } from '../../game/day';
 import { bossForStage } from '../../features/adventure/battle/bossView';
+import { bossSpriteUrl } from '../../game/pixelSpriteDrawer';
 
 export const BossLockedSheet: React.FC = () => {
   const store = useGameStore();
@@ -52,7 +53,7 @@ export const BossLockedSheet: React.FC = () => {
         <div className="flex items-center gap-3">
           <div className="w-[76px] h-[76px] shrink-0 rounded-2xl bg-[#FFF8EC] border border-[#E5DCCB] flex items-center justify-center overflow-hidden p-1">
             <img
-              src={`/assets/adventure/${currentBoss.spriteKey}.svg`}
+              src={bossSpriteUrl(currentBoss.spriteKey)}
               alt={currentBoss.nameZh}
               className="w-full h-full object-contain"
               onError={(e) => {
