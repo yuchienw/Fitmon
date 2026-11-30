@@ -3,6 +3,7 @@ import { useGameStore } from '../../stores/useGameStore';
 import { WorkoutSessionSportType } from '../../game/workoutRecord';
 import { accumulateDayProgress, getSessionDayKey } from '../../game/dayProgress';
 import { getLocalDayKey } from '../../game/day';
+import { t4Asset } from '../../game/sportAssets';
 
 export interface SportCardItem {
   id: WorkoutSessionSportType;
@@ -16,55 +17,55 @@ export const SPORT_CARDS: SportCardItem[] = [
     id: 'strength',
     name: '重訓',
     threshold: '課表・2 組以上，組間休息一下',
-    icon: '/t4-d4/icon-dumbbell.png',
+    icon: t4Asset('icon-dumbbell.png'),
   },
   {
     id: 'run',
     name: '跑步',
     threshold: '10 分或 1 公里',
-    icon: '/t4-d4/icon-run.png',
+    icon: t4Asset('icon-run.png'),
   },
   {
     id: 'walk',
     name: '快走',
     threshold: '10 分或 1 公里',
-    icon: '/t4-d4/icon-walk.png',
+    icon: t4Asset('icon-walk.png'),
   },
   {
     id: 'swim',
     name: '游泳',
     threshold: '10 分或 200 公尺',
-    icon: '/t4-d4/icon-swim.png',
+    icon: t4Asset('icon-swim.png'),
   },
   {
     id: 'cycle',
     name: '單車',
     threshold: '10 分或 3 公里',
-    icon: '/t4-d4/icon-cycle.png',
+    icon: t4Asset('icon-cycle.png'),
   },
   {
     id: 'yoga_stretch',
     name: '瑜珈／伸展',
     threshold: '10 分鐘',
-    icon: '/t4-d4/icon-yoga.png',
+    icon: t4Asset('icon-yoga.png'),
   },
   {
     id: 'ball',
     name: '球類',
     threshold: '10 分鐘',
-    icon: '/t4-d4/icon-ball.png',
+    icon: t4Asset('icon-ball.png'),
   },
   {
     id: 'circuit_hiit',
     name: '循環訓練／HIIT',
     threshold: '10 分鐘',
-    icon: '/t4-d4/icon-hiit.png',
+    icon: t4Asset('icon-hiit.png'),
   },
   {
     id: 'custom',
     name: '自訂',
     threshold: '10 分鐘',
-    icon: '/t4-d4/icon-custom.png',
+    icon: t4Asset('icon-custom.png'),
   },
 ];
 
@@ -96,25 +97,25 @@ export function getSportName(sportType?: string | null): string {
 export function getSportIcon(sportType?: string | null): string {
   switch (sportType) {
     case 'strength':
-      return '/t4-d4/icon-dumbbell.png';
+      return t4Asset('icon-dumbbell.png');
     case 'run':
-      return '/t4-d4/icon-run.png';
+      return t4Asset('icon-run.png');
     case 'walk':
-      return '/t4-d4/icon-walk.png';
+      return t4Asset('icon-walk.png');
     case 'swim':
-      return '/t4-d4/icon-swim.png';
+      return t4Asset('icon-swim.png');
     case 'cycle':
-      return '/t4-d4/icon-cycle.png';
+      return t4Asset('icon-cycle.png');
     case 'yoga_stretch':
-      return '/t4-d4/icon-yoga.png';
+      return t4Asset('icon-yoga.png');
     case 'ball':
-      return '/t4-d4/icon-ball.png';
+      return t4Asset('icon-ball.png');
     case 'circuit_hiit':
-      return '/t4-d4/icon-hiit.png';
+      return t4Asset('icon-hiit.png');
     case 'custom':
-      return '/t4-d4/icon-custom.png';
+      return t4Asset('icon-custom.png');
     default:
-      return '/t4-d4/icon-dumbbell.png';
+      return t4Asset('icon-dumbbell.png');
   }
 }
 

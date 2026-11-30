@@ -46,6 +46,7 @@ export const ExerciseThumbnail: React.FC<ExerciseThumbnailProps> = ({
         title={`${exercise.nameZh} (${exercise.nameEn})`}
       >
         <img
+          crossOrigin="anonymous"
           src={photoUrl}
           alt={exercise.nameZh}
           onError={() => setPhotoError(true)}

@@ -76,6 +76,7 @@ export const ExerciseGuideModal: React.FC = () => {
                 {!imgError0 && (
                   <div className="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 aspect-[4/3]">
                     <img
+                      crossOrigin="anonymous"
                       src={`${photoBase}/0.jpg`}
                       alt={`${exercise.nameZh} 起始動作`}
                       onError={() => setImgError0(true)}
@@ -89,6 +90,7 @@ export const ExerciseGuideModal: React.FC = () => {
                 {!imgError1 && (
                   <div className="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 aspect-[4/3]">
                     <img
+                      crossOrigin="anonymous"
                       src={`${photoBase}/1.jpg`}
                       alt={`${exercise.nameZh} 發力頂峰`}
                       onError={() => setImgError1(true)}

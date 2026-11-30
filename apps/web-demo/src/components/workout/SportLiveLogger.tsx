@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore, ActiveSportSessionDraft } from '../../stores/useGameStore';
 import { getSportIcon, getSportName } from './SportTypePicker';
+import { t4Asset } from '../../game/sportAssets';
 import { getLocalDayKey } from '../../game/day';
 import { accumulateDayProgress, getSessionDayKey } from '../../game/dayProgress';
 import { computeActiveDurationSec } from '../../game/sportLiveTiming';
@@ -302,30 +303,30 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
   const getCanvasBg = () => {
     switch (draft.sportType) {
       case 'run':
-        return '/t4-d4/px-track.png';
+        return t4Asset('px-track.png');
       case 'walk':
       case 'custom':
-        return '/t4-d4/px-field.png';
+        return t4Asset('px-field.png');
       case 'swim':
-        return '/t4-d4/px-pool.png';
+        return t4Asset('px-pool.png');
       case 'cycle':
-        return '/t4-d4/px-road.png';
+        return t4Asset('px-road.png');
       case 'yoga_stretch':
-        return '/t4-d4/px-yoga.png';
+        return t4Asset('px-yoga.png');
       case 'circuit_hiit':
-        return '/t4-d4/px-gym.png';
+        return t4Asset('px-gym.png');
       case 'ball':
-        return '/t4-d4/px-court.png';
+        return t4Asset('px-court.png');
       default:
-        return '/t4-d4/px-track.png';
+        return t4Asset('px-track.png');
     }
   };
 
   const getHeroImg = () => {
     if (draft.sportType === 'swim' || draft.sportType === 'yoga_stretch') {
-      return '/t4-d4/hero-idle.png';
+      return t4Asset('hero-idle.png');
     }
-    return '/t4-d4/hero-charged.png';
+    return t4Asset('hero-charged.png');
   };
 
   const getVenueTitleSuffix = () => {
