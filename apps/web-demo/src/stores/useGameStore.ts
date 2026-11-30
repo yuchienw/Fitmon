@@ -3252,6 +3252,23 @@ export const useGameStore = create<GameState>()(
           if (grantRes.ok && grantRes.granted && grantRes.result && grantRes.patch) {
             sessionRecord.expEarned = grantRes.result.xpGained;
             Object.assign(patchToApply, grantRes.patch);
+            if (outcome === 'full_checkin') {
+              patchToApply.checkinResult = {
+                xpGained: grantRes.result.xpGained,
+                coinsGranted: grantRes.result.coinsGranted,
+                capReached: grantRes.result.capReached,
+                levelBefore: grantRes.result.levelBefore,
+                levelAfter: grantRes.result.levelAfter,
+                expBefore: grantRes.result.expBefore,
+                expAfter: grantRes.result.expAfter,
+                xpToNextBefore: grantRes.result.xpToNextBefore,
+                xpToNextAfter: grantRes.result.xpToNextAfter,
+                leveledUp: grantRes.result.leveledUp,
+                daysThisWeek: grantRes.result.daysThisWeek,
+                damageMultiplier: grantRes.result.damageMultiplier,
+                isRookieFloor: grantRes.result.isRookieFloor,
+              };
+            }
             patchToApply.unwellStopResult = {
               outcome,
               summary,

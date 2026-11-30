@@ -17,6 +17,7 @@ import { SessionDetailModal } from './components/modals/SessionDetailModal';
 import { ExerciseGuideModal } from './components/modals/ExerciseGuideModal';
 import { BossLockedSheet } from './components/sheets/BossLockedSheet';
 import { UnwellSheet } from './components/sheets/UnwellSheet';
+import { InWorkoutUnwellSheets } from './components/sheets/InWorkoutUnwellSheets';
 import { DisclaimerSheet } from './components/sheets/DisclaimerSheet';
 import { CheckInResultModal } from './components/sheets/CheckInResultModal';
 import { LowStaminaSheet } from './components/sheets/LowStaminaSheet';
@@ -195,6 +196,7 @@ export const App: React.FC = () => {
         {/* Global T1 Phase 1 Sheets (Requirement 11) */}
         <BossLockedSheet />
         <UnwellSheet />
+        <InWorkoutUnwellSheets />
         <DisclaimerSheet />
         <CheckInResultModal />
         <LowStaminaSheet />

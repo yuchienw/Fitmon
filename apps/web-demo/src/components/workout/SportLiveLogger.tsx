@@ -4,6 +4,8 @@ import { getSportIcon, getSportName } from './SportTypePicker';
 import { getLocalDayKey } from '../../game/day';
 import { accumulateDayProgress, getSessionDayKey } from '../../game/dayProgress';
 import { computeActiveDurationSec } from '../../game/sportLiveTiming';
+import { InWorkoutUnwellStopSheet } from '../sheets/InWorkoutUnwellSheets';
+import { formatUnwellStopSummary } from '../../game/unwellStop';
 
 export { computeActiveDurationSec } from '../../game/sportLiveTiming';
 export type { ComputeActiveDurationOptions, PauseSegment } from '../../game/sportLiveTiming';
@@ -36,6 +38,7 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
   const store = useGameStore();
 
   const [isPaused, setIsPaused] = useState<boolean>(() => draft.isPaused || false);
+  const [unwellStopOpen, setUnwellStopOpen] = useState(false);
   const [pauseSegments, setPauseSegments] = useState<{ startedAt: number; endedAt: number }[]>(
     () => draft.pauseSegments || []
   );
@@ -133,7 +136,7 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
     }
   };
 
-  // Handle Unwell
+  // Handle Unwell (D6c)
   const handleUnwell = () => {
     const now = Date.now();
     if (!isPaused) {
@@ -148,7 +151,66 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
         })
       );
     }
-    store.setUnwellSheetOpen(true);
+    setUnwellStopOpen(true);
+  };
+
+  const handleResumeUnwell = () => {
+    setUnwellStopOpen(false);
+    const now = Date.now();
+    if (pauseStartedAtRef.current) {
+      const nextPauseSegments = [
+        ...pauseSegments,
+        {
+          startedAt: pauseStartedAtRef.current,
+          endedAt: now,
+        },
+      ];
+      setPauseSegments(nextPauseSegments);
+      pauseStartedAtRef.current = null;
+      setIsPaused(false);
+      setActiveDurationSec(
+        computeActiveDurationSec({
+          startedAt: draft.startedAt,
+          now,
+          pauseSegments: nextPauseSegments,
+          currentPauseStartedAt: null,
+        })
+      );
+    }
+  };
+
+  const handleConfirmUnwell = () => {
+    setUnwellStopOpen(false);
+    const now = Date.now();
+    let finalPauseSegments = [...pauseSegments];
+    if (isPaused && pauseStartedAtRef.current) {
+      finalPauseSegments.push({
+        startedAt: pauseStartedAtRef.current,
+        endedAt: now,
+      });
+    }
+
+    const durationSec = computeActiveDurationSec({
+      startedAt: draft.startedAt,
+      now,
+      pauseSegments: finalPauseSegments,
+      currentPauseStartedAt: null,
+    });
+
+    store.endSessionUnwell({
+      kind: 'sport',
+      sportType: draft.sportType,
+      customName: draft.customName,
+      ballKind: draft.ballKind,
+      durationSec,
+      durationMinutes: Math.max(1, Math.round(durationSec / 60)),
+      distanceM,
+      venue: draft.venue,
+      pauseSegments: finalPauseSegments,
+      startedAt: draft.startedAt,
+      source: 'in_app',
+      loggingMode: draft.loggingMode || 'live_focus',
+    });
   };
 
   // Handle Swim Lap Add
@@ -309,8 +371,9 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
             borderColor: '#E9C9CF',
             backgroundColor: '#FFF8F8',
             color: '#8E3B4C',
+            height: '28px',
           }}
-          className="flex items-center gap-1 border-[1.5px] rounded-xl px-2 py-1 text-[12px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap"
+          className="h-[28px] flex items-center gap-1 border-[1.5px] rounded-xl px-2 py-1 text-[12px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap"
         >
           <svg
             width="14"
@@ -627,6 +690,19 @@ export const SportLiveLogger: React.FC<SportLiveLoggerProps> = ({ draft, onFinis
         </div>
         <div>不舒服隨時按右上角「我不舒服」</div>
       </div>
+
+      {/* D6c In-Workout Unwell Stop Sheet */}
+      <InWorkoutUnwellStopSheet
+        isOpen={unwellStopOpen}
+        summary={formatUnwellStopSummary({
+          sportType: draft.sportType,
+          routineName: draft.customName || getSportName(draft.sportType),
+          durationSec: activeDurationSec,
+          distanceM,
+        })}
+        onConfirm={handleConfirmUnwell}
+        onResume={handleResumeUnwell}
+      />
     </div>
   );
 };
