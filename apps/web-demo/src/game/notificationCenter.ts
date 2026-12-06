@@ -639,7 +639,8 @@ export function toNotificationView(
     }
 
     case 'nudge': {
-      title = `${nickname} 約你一起打 Boss`;
+      title = `${nickname} 約你一起打 Boss。`;
+      subtitle = '想動再動，今天休息也沒關係。';
       actionType = 'nudge';
       const dayEnd = getTaipeiDayEnd(item.createdAt);
       if (now > dayEnd) {

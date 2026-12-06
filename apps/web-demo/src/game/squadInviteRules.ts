@@ -58,6 +58,11 @@ export const DAILY_INVITE_CAP_REACHED_MESSAGE = '今天的邀請次數用完了�
 export const COOLDOWN_MESSAGE = '稍後再邀請這位玩家';
 export const INVITE_CANCELLED_TOAST = '已取消邀請';
 export const SQUAD_FULL_INVITE_MESSAGE = '隊伍已滿，暫時不能再邀請。';
+export const NUDGE_SUCCESS_TOAST = '邀約送出了！大家照自己的步調來就好。';
+
+export function getNudgeSquadToastMessage(_memberId?: string): string {
+  return NUDGE_SUCCESS_TOAST;
+}
 
 export function publicJoinFailureMessage(_reason?: string): string {
   return PUBLIC_JOIN_FAILURE;
