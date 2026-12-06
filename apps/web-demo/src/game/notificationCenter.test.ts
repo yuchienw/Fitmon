@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
+import fs from 'node:fs';
 import {
   NOTIFICATIONS_CAP,
   NOTIFICATIONS_KEEP_MS,
@@ -549,6 +550,40 @@ describe('NotificationCenter Pure Functions (T3-D7)', () => {
       assert.equal(res.all.length, 1);
       assert.equal(res.all[0].id, 'normal_inv');
       assert.equal(unreadCount(res.all), 1);
+    });
+  });
+
+  // QA-notif-panel-scroll: App shell structure test
+  describe('QA-notif-panel-scroll: App mid-shell & notification panel positioning', () => {
+    test('先捲首頁再開鈴鐺：NotificationCenter 脫離可捲動 main，置於 app-main-stage 確保不被頂部遮擋', () => {
+      const appCode = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+
+      // 1. NotificationCenter is rendered in App.tsx
+      assert.ok(appCode.includes('<NotificationCenter'), 'NotificationCenter is rendered in App.tsx');
+
+      // 2. The first <main ...>...</main> block does NOT contain NotificationCenter
+      const mainBlockMatch = appCode.match(/<main[\s\S]*?<\/main>/);
+      assert.ok(mainBlockMatch, 'A <main> block exists in App.tsx');
+      assert.ok(
+        !mainBlockMatch[0].includes('NotificationCenter'),
+        'The first <main> block does not contain NotificationCenter'
+      );
+
+      // 3. A mid-shell with data-testid="app-main-stage" exists, and both <main and NotificationCenter appear after that test id
+      const stageIndex = appCode.indexOf('data-testid="app-main-stage"');
+      assert.ok(stageIndex !== -1, 'A mid-shell with data-testid="app-main-stage" exists');
+      const stageCode = appCode.slice(stageIndex);
+      const mainPos = stageCode.indexOf('<main');
+      const notifPos = stageCode.indexOf('NotificationCenter');
+      assert.ok(mainPos !== -1, '<main appears inside app-main-stage');
+      assert.ok(notifPos !== -1, 'NotificationCenter appears inside app-main-stage');
+
+      // 4. The mid-shell class includes relative and overflow-hidden
+      const divStart = appCode.lastIndexOf('<div', stageIndex);
+      const divEnd = appCode.indexOf('>', stageIndex);
+      const midShellTag = appCode.slice(divStart, divEnd + 1);
+      assert.ok(/\brelative\b/.test(midShellTag), 'The mid-shell class includes relative');
+      assert.ok(/\boverflow-hidden\b/.test(midShellTag), 'The mid-shell class includes overflow-hidden');
     });
   });
 });
